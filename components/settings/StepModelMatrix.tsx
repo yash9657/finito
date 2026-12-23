@@ -67,7 +67,7 @@ export default function StepModelMatrix({
         const body = await response.json().catch(() => null);
         throw new Error(body?.error ?? "Could not save the model assignment.");
       }
-      setSaved("Model assignment saved.");
+      setSaved("Saved.");
       onChanged();
     } catch (err) {
       setError(
@@ -88,25 +88,24 @@ export default function StepModelMatrix({
   }
 
   const defaultLabel = defaultConfig
-    ? `Organization default (${defaultConfig.display_name})`
-    : "Workspace default";
+    ? `Default: ${defaultConfig.display_name}`
+    : "Default (none set)";
 
   return (
     <div className="flex flex-col gap-6">
       {error && (
-        <p role="alert" className="text-sm text-error">
-          {error} Your previous assignment is unchanged; choose the model again
-          to retry.
+        <p role="alert" className="text-[15px] text-error">
+          {error} The model has not changed. Choose it again to retry.
         </p>
       )}
       {saved && (
-        <p role="status" className="text-sm text-accent">
+        <p role="status" className="text-[15px] text-accent">
           {saved}
         </p>
       )}
       {[...byWorkflow.entries()].map(([wf, steps]) => (
         <div key={wf}>
-          <h3 className="mb-2 text-sm font-medium">{WORKFLOW_LABEL[wf]}</h3>
+          <h3 className="mb-2 text-[15px] font-semibold">{WORKFLOW_LABEL[wf]}</h3>
           <div className="flex flex-col divide-y divide-border border-y border-border">
             {steps.map((s) => {
               const current = assignmentFor(wf, s.step_key);
@@ -118,7 +117,7 @@ export default function StepModelMatrix({
                   <div className="flex min-w-0 flex-col">
                     <label
                       htmlFor={`model-${wf}-${s.step_key}`}
-                      className="text-sm"
+                      className="text-[15px]"
                     >
                       {s.name}
                     </label>
@@ -128,7 +127,7 @@ export default function StepModelMatrix({
                     value={current}
                     disabled={!isAdmin || saving !== null}
                     onChange={(e) => assign(wf, s.step_key, e.target.value)}
-                    className="min-h-11 w-full rounded-md sm:w-64 sm:shrink-0 border border-border bg-background px-3 py-2 text-base sm:text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+                    className="field-control sm:w-80 sm:shrink-0"
                   >
                     <option value="">{defaultLabel}</option>
                     {active.map((c) => (

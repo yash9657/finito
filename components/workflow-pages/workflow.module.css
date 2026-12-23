@@ -1,0 +1,500 @@
+/* Reconciliation, invoice matching and variance analysis. Header, footer, .pad and .button come
+   from the marketing layout. Selectors start at .page so they outrank its element rules. */
+.page {
+  --ink: #082a2c;
+  --deep: #00474b;
+  --paper: #fff;
+  --rule: #c5d6d5;
+  --quiet: #4b6263;
+  --red: #b3201a;
+}
+.page .title {
+  font-size: clamp(44px, 6.6vw, 104px);
+  line-height: 0.95;
+}
+.page h2 {
+  font-size: clamp(34px, 4vw, 62px);
+}
+.page h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.page p {
+  margin: 0;
+  max-width: 34em;
+}
+.page p + p {
+  margin-top: 1em;
+}
+.lead {
+  font-size: clamp(18px, 1.45vw, 22px);
+}
+.page .title + .lead {
+  margin-block: 26px 30px;
+}
+.section {
+  padding-block: clamp(64px, 8vw, 120px);
+}
+/* Colour fields */
+.white,
+.orange,
+.blue,
+.deep {
+  --foreground: var(--ink);
+  color: var(--foreground);
+}
+.white {
+  background: var(--paper);
+}
+.orange {
+  --foreground: var(--machine-ink);
+  background: var(--machine);
+}
+.blue {
+  background: var(--key-blue);
+}
+.deep {
+  --foreground: #fff;
+  background: var(--deep);
+}
+.page .dark {
+  background: var(--ink);
+  color: #fff;
+}
+.page .dark:hover {
+  background: var(--deep);
+}
+
+.trail ol {
+  display: flex;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+.trail li,
+.trail a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.trail li + li::before {
+  content: "/";
+  margin-inline: 10px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 40px 7vw;
+  align-items: start;
+}
+.page .stack > * + * {
+  margin-top: 24px;
+}
+.steps {
+  margin: 0;
+  padding-left: 1.3em;
+  max-width: 36em;
+  list-style: decimal;
+}
+.steps li + li {
+  margin-top: 16px;
+}
+.steps li::marker {
+  font-weight: 700;
+}
+.plain {
+  margin: 0;
+  padding-left: 1.1em;
+  max-width: 36em;
+  list-style: square;
+}
+.plain li + li {
+  margin-top: 10px;
+}
+
+.questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 36px 7vw;
+  margin-top: 44px;
+}
+.questions p {
+  margin-top: 8px;
+}
+.siblings {
+  margin: 0;
+  padding: 0;
+  max-width: 34em;
+  list-style: none;
+}
+.siblings li + li {
+  margin-top: 14px;
+}
+.siblings a {
+  padding-block: 10px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.siblings a:hover {
+  text-decoration-thickness: 3px;
+}
+
+.tape {
+  width: min(100%, 470px);
+  margin: 0;
+  padding: 26px 24px 30px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 10px 10px 0 var(--deep);
+  font: 500 16px/1.5 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.tape dl,
+.tape dd {
+  margin: 0;
+}
+.tape dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 4px;
+}
+.tape [data-kind="total"] {
+  margin-block: 4px 18px;
+  border-top: 2px solid;
+  font-weight: 700;
+}
+.tape [data-kind="red"] {
+  color: var(--red);
+  font-weight: 700;
+}
+.tape figcaption {
+  margin-top: 22px;
+  color: var(--quiet);
+  font: 500 15px/1.4 var(--font-sans);
+}
+
+/* Reconciliation: ledger strips on the left, bank strips on the right. A pair that agrees is one
+   unbroken piece of paper; a pair that does not is torn apart by the field behind it. */
+.pairs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pairs li,
+.pairsHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.62fr) minmax(0, 1fr);
+}
+.pairsHead {
+  margin-bottom: 14px;
+  font-size: 21px;
+  font-weight: 700;
+}
+.pairsHead span:last-child {
+  grid-column: 3;
+}
+.pairs li + li {
+  margin-top: 12px;
+}
+.strip {
+  padding: 16px 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.strip b,
+.strip span {
+  display: block;
+}
+.strip b {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.strip span {
+  font: 500 15px/1.6 var(--font-mono);
+}
+.strip i {
+  font-style: normal;
+  white-space: nowrap;
+}
+.empty {
+  display: grid;
+  place-items: center;
+  padding: 16px 20px;
+  background: var(--deep);
+  color: #fff;
+  text-align: center;
+}
+.verdict {
+  align-self: center;
+  padding: 10px 20px;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+}
+.verdict b {
+  display: block;
+}
+.matched .verdict {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: center;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Invoice matching: two documents on a desk */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 50px 5vw;
+  align-items: center;
+}
+.documents {
+  position: relative;
+  padding-bottom: 20px;
+}
+.document {
+  width: 82%;
+  padding: 24px 26px 28px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.document h3 {
+  padding-bottom: 12px;
+  border-bottom: 2px solid;
+}
+.document dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 18px;
+  margin: 14px 0 0;
+  font-size: 16px;
+}
+.document dt {
+  color: var(--quiet);
+}
+.document dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  text-align: right;
+}
+.order {
+  background: var(--key-blue);
+}
+.order dt {
+  color: var(--deep);
+}
+.invoice {
+  position: relative;
+  margin: -34px 0 0 18%;
+  box-shadow: 10px 10px 0 var(--machine-deep);
+}
+.over {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--red);
+  color: var(--red);
+  font-weight: 700;
+}
+.sample {
+  margin-top: 28px;
+  font-size: 16px;
+  text-align: right;
+}
+.over span:last-child {
+  font-family: var(--font-mono);
+}
+
+/* Ruled ledger table */
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink);
+  text-align: left;
+}
+.ledger caption {
+  padding-bottom: 18px;
+  color: inherit;
+  text-align: left;
+}
+.ledger th,
+.ledger td {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+.ledger thead th {
+  border-bottom: 2px solid var(--ink);
+}
+.ledger tbody th {
+  font-weight: 700;
+}
+.ledger small {
+  display: block;
+  color: var(--quiet);
+  font: 500 14px/1.5 var(--font-mono);
+}
+.ledger .num {
+  padding-right: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.ledger thead .num {
+  font-family: inherit;
+}
+.ledger .why {
+  width: 48%;
+}
+
+/* Variance analysis: one wide sheet, differences drawn from a centre line */
+.sheet {
+  margin-top: clamp(36px, 4vw, 60px);
+  padding: clamp(20px, 3vw, 44px);
+  background: var(--paper);
+  box-shadow: 0 14px 0 var(--deep);
+}
+.sheet .num {
+  padding-left: 16px;
+}
+.ledger .barCell {
+  position: relative;
+  width: 38%;
+  padding: 0;
+  vertical-align: middle;
+}
+.ledger thead .barCell {
+  border-bottom: 2px solid var(--ink);
+}
+.barCell::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 40%;
+  border-left: 2px solid var(--ink);
+}
+.bar {
+  position: relative;
+  display: block;
+  height: 26px;
+}
+.bar i {
+  position: absolute;
+  inset-block: 0;
+  background: #006b6e;
+}
+.bar .past {
+  background: var(--machine);
+}
+.formula {
+  margin: 28px 0 0;
+  padding: 20px 22px;
+  background: var(--deep);
+  color: #fff;
+  font: 500 clamp(15px, 1.3vw, 19px) / 1.7 var(--font-mono);
+}
+
+@media (max-width: 900px) {
+  .split,
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .page h3 {
+    font-size: 19px;
+  }
+  .pairs li,
+  .pairsHead {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 8px;
+  }
+  .pairsHead span:last-child {
+    grid-column: 2;
+  }
+  .pairs li + li {
+    margin-top: 26px;
+  }
+  .matched {
+    column-gap: 0 !important;
+  }
+  .strip,
+  .empty {
+    padding: 12px;
+    font-size: 16px;
+  }
+  .strip span {
+    font-size: 13px;
+  }
+  .verdict,
+  .matched .verdict {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 8px 12px;
+    text-align: left;
+  }
+  .tape {
+    padding-inline: 18px;
+    font-size: 14px;
+  }
+  .document {
+    width: 92%;
+    padding: 20px;
+  }
+  .invoice {
+    margin-left: 8%;
+  }
+  .barNote,
+  .ledger .barCell {
+    display: none;
+  }
+  .ledger {
+    font-size: 16px;
+  }
+  .ledger .why {
+    width: auto;
+  }
+  .stackable thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .stackable tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 14px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .stackable th,
+  .stackable td {
+    padding: 0;
+    border: 0;
+  }
+  .stackable .why {
+    grid-column: 1 / -1;
+    padding-top: 6px;
+  }
+  .stackable .why + .num {
+    grid-area: 1 / 2;
+  }
+  .sheet .stackable tr {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 4px;
+  }
+  .sheet .stackable th {
+    grid-column: 1 / -1;
+  }
+  .sheet .stackable .num {
+    padding-left: 0;
+  }
+}

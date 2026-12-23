@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw, ExternalLink, Download } from "lucide-react";
 import ApprovalPanel from "@/components/workflow/ApprovalPanel";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { TranscriptView } from "@/components/investigation/TranscriptView";
 import { QuestionComposer } from "@/components/investigation/QuestionComposer";
 import { useInvestigation } from "@/lib/hooks/useInvestigation";
 import { formatCents } from "@/lib/format";
+import { isFigureColumn } from "@/components/data/numeric";
+import { cn } from "@/lib/utils";
 import type { InvestigationAnswer, WorkflowRow } from "@/lib/types";
 
 export function InvestigationView({ id }: { id: string }) {
@@ -15,26 +16,27 @@ export function InvestigationView({ id }: { id: string }) {
   if (isLoading && !data)
     return (
       <div className="page-container" role="status">
-        <h1 className="page-title">Loading conversation…</h1>
-        <p className="page-description">
-          Retrieving the answer and its evidence.
-        </p>
+        <p className="text-[16px] text-muted">Loading the conversation…</p>
       </div>
     );
   if (!data)
     return (
       <div className="page-container space-y-5">
-        <h1 className="page-title">Conversation unavailable</h1>
-        <p role="alert" className="text-sm text-error">
+        <h1 className="page-title">This conversation did not load</h1>
+        <p role="alert" className="page-description">
           {error?.message ?? "This question could not be found."}
         </p>
-        <Button onClick={refetch}>Try again</Button>
-        <Link
-          className="ml-4 text-sm text-muted underline"
-          href="/investigations"
-        >
-          Back to your questions
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="accent" onClick={refetch}>
+            Try again
+          </Button>
+          <Link
+            className={buttonStyles({ variant: "outline" })}
+            href="/investigations"
+          >
+            Go to your questions
+          </Link>
+        </div>
       </div>
     );
   const { investigation, workflow, events, actions } = data;
@@ -62,18 +64,19 @@ export function InvestigationView({ id }: { id: string }) {
     status: workflow.status as WorkflowRow["status"],
     error_message: null,
   };
+  // The page is named after the question that opened the conversation.
+  const title = previous[0]?.question ?? investigation.question;
   return (
     <div className="page-container space-y-8">
       <header>
         <Link
           href="/investigations"
-          className="mb-3 inline-flex min-h-11 items-center gap-2 text-sm text-muted hover:text-foreground"
+          className="text-link mb-2 inline-flex min-h-11 items-center text-[15px]"
         >
-          <ArrowLeft size={16} />
-          All conversations
+          All questions
         </Link>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="page-title">Follow the evidence</h1>
+        <QuestionHeading level="h1" text={title} />
+        <p className="mt-3">
           <Badge
             variant={
               live
@@ -86,61 +89,58 @@ export function InvestigationView({ id }: { id: string }) {
             }
           >
             {live
-              ? "Analysing"
+              ? "Working on it"
               : investigation.status === "answered"
                 ? "Answered"
                 : investigation.status === "failed"
-                  ? "Needs attention"
+                  ? "No answer"
                   : "Partial answer"}
           </Badge>
-        </div>
+        </p>
       </header>
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-3 text-sm text-warning"
+          className="flex flex-wrap items-center gap-3 text-[15px] text-warning"
         >
-          <span>Updates interrupted. {error.message}</span>
-          <Button variant="ghost" onClick={refetch}>
-            Retry
+          <span>Updates stopped. {error.message}</span>
+          <Button variant="outline" size="sm" onClick={refetch}>
+            Try again
           </Button>
         </div>
       )}
       <div className="conversation-layout">
         <section className="min-w-0 space-y-8" aria-label="Conversation">
-          {previous.map((item) => (
+          {previous.map((item, i) => (
             <section key={item.workflow_id} className="conversation-turn">
-              <p className="mb-4 whitespace-pre-wrap break-words text-lg font-medium leading-relaxed">
-                {item.question}
-              </p>
+              {i > 0 && <QuestionHeading level="h2" text={item.question} />}
               {item.answer ? (
                 <AnswerContent answer={item.answer} />
               ) : (
-                <p className="text-sm text-muted">
+                <p className="text-[15px] text-muted">
                   This earlier question ended without an answer.
                 </p>
               )}
               <Link
                 href={`/investigations/${item.workflow_id}`}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 text-xs text-muted"
+                className="text-link mt-4 inline-flex min-h-11 items-center text-[14px]"
               >
-                View this question’s activity <ExternalLink size={13} />
+                See how this was worked out
               </Link>
             </section>
           ))}
           <section className="conversation-turn" aria-label="Current question">
-            <h2 className="mb-5 whitespace-pre-wrap break-words text-xl font-medium leading-relaxed">
-              {investigation.question}
-            </h2>
+            {previous.length > 0 && (
+              <QuestionHeading level="h2" text={investigation.question} />
+            )}
             {live && !investigation.answer && (
               <div role="status" className="py-5">
-                <div className="flex items-center gap-3 text-sm">
-                  <span className="size-2 rounded-full bg-running motion-safe:animate-pulse" />
-                  Inspecting sources and testing the analysis
-                </div>
-                <p className="mt-3 text-sm text-muted">
-                  {visibleTurns > 0 ? `${visibleTurns} steps recorded. ` : ""}
-                  You can inspect the activity as it runs.
+                <p className="text-[17px] font-semibold">
+                  Reading your files and checking the figures
+                </p>
+                <p className="mt-2 text-[15px] text-muted">
+                  {visibleTurns > 0 ? `${visibleTurns} steps so far. ` : ""}
+                  The steps are listed as they happen.
                 </p>
               </div>
             )}
@@ -149,17 +149,20 @@ export function InvestigationView({ id }: { id: string }) {
             ) : (
               !live && (
                 <div className="space-y-3">
-                  <p className="text-sm text-warning">
-                    No answer was produced.{" "}
-                    {investigation.termination_reason?.replace(/_/g, " ")}
+                  <p className="text-[17px] font-semibold text-error">
+                    This question ended without an answer
+                    {investigation.termination_reason
+                      ? `: ${investigation.termination_reason.replace(/_/g, " ")}`
+                      : ""}
+                    .
                   </p>
-                  <p className="text-sm text-muted">
-                    Check the activity for the failure, then ask a more specific
-                    question below or review your model settings.
+                  <p className="max-w-[64ch] text-[15px] leading-6 text-muted">
+                    The steps show where it stopped. Ask something more
+                    specific below, or check that your model is connected.
                   </p>
                   <Link
                     href="/settings/models"
-                    className="inline-flex min-h-11 items-center text-sm text-accent"
+                    className="text-link inline-flex min-h-11 items-center text-[15px]"
                   >
                     Models & usage
                   </Link>
@@ -183,40 +186,41 @@ export function InvestigationView({ id }: { id: string }) {
           />
         </section>
         <aside className="min-w-0 space-y-6">
-          <section className="border-y border-border py-5">
-            <h2 className="text-base font-medium">Analysis record</h2>
-            <dl className="mt-4 space-y-3 text-sm">
+          <section>
+            <h2 className="text-[17px] font-semibold">How it was worked out</h2>
+            <dl className="mt-3 space-y-1.5 text-[15px]">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Steps</dt>
-                <dd className="font-mono">{visibleTurns}</dd>
+                <dd className="figure">{visibleTurns}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Tokens used</dt>
-                <dd className="font-mono">
+                <dd className="figure">
                   {(
                     investigation.tokens_in + investigation.tokens_out
                   ).toLocaleString()}
                 </dd>
               </div>
             </dl>
-            <p className="mt-5 text-xs leading-relaxed text-muted">
+            <p className="mt-4 text-[14px] leading-6 text-muted">
               {live
                 ? subscribed
-                  ? "Activity updates live."
-                  : "Checking for updates periodically."
-                : "Sources, tool results, and calculations are recorded with this question."}
+                  ? "New steps appear as they happen."
+                  : "Checking for new steps every few seconds."
+                : "The sources, tool results and calculations are saved with this question."}
             </p>
-            <Button variant="ghost" className="mt-2" onClick={refetch}>
-              <RefreshCw size={14} className="mr-2" />
-              Refresh record
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={refetch}
+            >
+              Refresh
             </Button>
           </section>
           <details className="activity-disclosure" open={live || undefined}>
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
-              Agent activity{" "}
-              <span className="ml-2 text-xs text-muted">
-                {events.length} events
-              </span>
+            <summary className="min-h-11 py-3 text-[17px] font-semibold">
+              Steps
             </summary>
             <TranscriptView
               events={events}
@@ -230,6 +234,31 @@ export function InvestigationView({ id }: { id: string }) {
   );
 }
 
+/** Questions can run to 8,000 characters, so only a short one is set as a headline. */
+function QuestionHeading({
+  level: Tag,
+  text,
+}: {
+  level: "h1" | "h2";
+  text: string;
+}) {
+  return (
+    <Tag
+      className={cn(
+        "max-w-[40ch] whitespace-pre-wrap break-words font-bold leading-tight",
+        Tag === "h2" && "mb-4",
+        text.length > 160
+          ? "max-w-[72ch] text-[18px] leading-7 tracking-normal"
+          : Tag === "h1"
+            ? "text-[26px] sm:text-[30px]"
+            : "text-[22px]",
+      )}
+    >
+      {text}
+    </Tag>
+  );
+}
+
 function sourceLink(id: string) {
   const raw = /^src:([^/]+)\/(t\d+)\/r(\d+)$/.exec(id);
   if (raw)
@@ -240,48 +269,51 @@ function sourceLink(id: string) {
 function sourceLabel(id: string) {
   const raw = /^src:([^/]+)\/(t\d+)\/r(\d+)$/.exec(id);
   return raw
-    ? `Source ${raw[1].slice(0, 8)} · table ${Number(raw[2].slice(1)) + 1} · row ${raw[3]}`
+    ? `File ${raw[1].slice(0, 8)}, table ${Number(raw[2].slice(1)) + 1}, row ${raw[3]}`
     : id;
 }
 function AnswerContent({ answer }: { answer: InvestigationAnswer }) {
   return (
     <div className="space-y-6">
       {answer.partial && (
-        <p className="text-sm text-warning">
-          Partial answer. The analysis reached a limit; review what remains
-          unanswered.
+        <p className="text-[15px] font-semibold text-warning">
+          This answer is partial. The analysis reached its limit, so check what
+          is still open.
         </p>
       )}
-      <p className="max-w-[72ch] whitespace-pre-wrap break-words text-base leading-7">
+      <p className="max-w-[72ch] whitespace-pre-wrap break-words text-[17px] leading-7">
         {answer.prose}
       </p>
       {answer.figures.length > 0 && (
         <section>
-          <h3 className="mb-3 text-sm font-medium">
-            Figures recomputed from source rows
+          <h3 className="mb-2 text-[17px] font-semibold">
+            Figures, recalculated from the source rows
           </h3>
-          <dl className="divide-y divide-border border-y border-border">
+          <dl className="divide-y divide-border border-t-2 border-foreground">
             {answer.figures.map((figure) => (
               <div
                 key={figure.ref}
-                className="flex flex-col justify-between gap-2 py-3 sm:flex-row"
+                className="flex flex-col justify-between gap-x-6 gap-y-1 px-3 py-3 sm:flex-row"
               >
-                <dt className="text-sm">
+                <dt className="text-[15px]">
                   {figure.label}
-                  <span className="mt-1 block text-xs text-muted">
-                    {figure.operation} · {figure.sourceIds.length} source rows
-                    {figure.column ? ` · ${figure.column}` : ""}
+                  <span className="mt-0.5 block text-[13px] text-muted">
+                    {figure.operation.charAt(0).toUpperCase() +
+                      figure.operation.slice(1)}{" "}
+                    of {figure.sourceIds.length} source{" "}
+                    {figure.sourceIds.length === 1 ? "row" : "rows"}
+                    {figure.column ? `, ${figure.column}` : ""}
                   </span>
                 </dt>
-                <dd className="break-words font-mono text-base">
+                <dd className="figure break-words text-[17px] font-semibold">
                   {figure.decimalValue !== undefined
                     ? figure.decimalValue
                     : figure.operation === "count"
                       ? figure.value
                       : formatCents(figure.valueCents ?? 0)}
                   {figure.decimalValue !== undefined && (
-                    <span className="ml-2 font-sans text-xs text-muted">
-                      source units
+                    <span className="ml-2 font-sans text-[13px] font-normal text-muted">
+                      no currency given
                     </span>
                   )}
                 </dd>
@@ -291,11 +323,12 @@ function AnswerContent({ answer }: { answer: InvestigationAnswer }) {
         </section>
       )}
       {(answer.analyses ?? []).map((analysis) => (
-        <section key={analysis.id} className="border-y border-border py-5">
+        <section key={analysis.id} className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-medium">{analysis.title}</h3>
+            <h3 className="text-[17px] font-semibold">{analysis.title}</h3>
             <Button
-              variant="ghost"
+              variant="outline"
+              size="sm"
               aria-label={`Download ${analysis.title} as JSON`}
               onClick={() => {
                 const url = URL.createObjectURL(
@@ -310,38 +343,37 @@ function AnswerContent({ answer }: { answer: InvestigationAnswer }) {
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
               }}
             >
-              <Download size={15} className="mr-2" />
-              JSON
+              Download JSON
             </Button>
           </div>
-          <p className="mb-4 text-xs leading-relaxed text-muted">
-            Computed with agent-written code. Check the method, source coverage,
-            and units before relying on the result.
+          <p className="mb-3 mt-1 max-w-[68ch] text-[14px] leading-6 text-muted">
+            An AI model wrote the code for this calculation. Check the method,
+            the rows it used and the units before you rely on it.
           </p>
           <AnalysisOutput value={analysis.output} />
           {analysis.warnings.length > 0 && (
-            <ul className="mt-4 space-y-2 text-sm text-warning">
+            <ul className="mt-3 space-y-1 text-[15px] text-warning">
               {analysis.warnings.map((w, i) => (
                 <li key={i}>{w}</li>
               ))}
             </ul>
           )}
           <details className="mt-4">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm text-muted">
-              Method and source coverage
+            <summary className="min-h-11 py-3 text-[15px] text-accent">
+              Method and rows used
             </summary>
-            <ul className="mb-4 space-y-2 text-xs text-muted">
+            <ul className="mb-4 space-y-1 text-[14px] leading-6 text-muted">
               {analysis.inputs.map((input, i) => (
                 <li key={i} className="break-words">
-                  {input.filename} · {input.tableId} · {input.rowCount} of{" "}
-                  {input.totalRows} rows · starts at offset {input.offset}
+                  {input.filename}, table {input.tableId}: {input.rowCount} of{" "}
+                  {input.totalRows} rows, starting at row offset {input.offset}
                 </li>
               ))}
             </ul>
             <pre className="code-evidence">
               <code>{analysis.code}</code>
             </pre>
-            <p className="mt-2 break-all font-mono text-xs text-muted">
+            <p className="mt-2 figure break-all text-[13px] text-muted">
               SHA-256 {analysis.codeHash}
             </p>
           </details>
@@ -349,25 +381,25 @@ function AnswerContent({ answer }: { answer: InvestigationAnswer }) {
       ))}
       {answer.citations.length > 0 && (
         <details>
-          <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">
+          <summary className="min-h-11 py-3 text-[17px] font-semibold">
             Sources{" "}
-            <span className="ml-2 text-muted">{answer.citations.length}</span>
+            <span className="ml-1 font-normal text-muted">{answer.citations.length}</span>
           </summary>
           <ul className="divide-y divide-border">
             {answer.citations.map((citation, i) => (
-              <li key={`${citation.sourceId}-${i}`} className="py-3 text-sm">
-                <p className="mb-2 leading-relaxed text-muted">
+              <li key={`${citation.sourceId}-${i}`} className="px-3 py-3 text-[15px]">
+                <p className="leading-6">
                   {citation.note}
                 </p>
                 {sourceLink(citation.sourceId) ? (
                   <Link
                     href={sourceLink(citation.sourceId)!}
-                    className="inline-flex min-h-11 items-center break-all text-xs text-accent underline"
+                    className="text-link inline-flex min-h-11 items-center break-all text-[14px]"
                   >
                     {sourceLabel(citation.sourceId)}
                   </Link>
                 ) : (
-                  <span className="break-all font-mono text-xs">
+                  <span className="figure break-all text-[13px]">
                     {citation.sourceId}
                   </span>
                 )}
@@ -391,7 +423,7 @@ function AnalysisOutput({
       return (
         <Link
           href={sourceLink(entry)!}
-          className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
+          className="text-link"
         >
           {sourceLabel(entry)}
         </Link>
@@ -399,13 +431,17 @@ function AnalysisOutput({
     if (entry !== null && typeof entry === "object")
       return (
         <details>
-          <summary className="cursor-pointer py-2 text-muted">
-            View details
+          <summary className="text-accent">
+            Show details
           </summary>
           <pre className="code-evidence">{JSON.stringify(entry, null, 2)}</pre>
         </details>
       );
-    return String(entry ?? "—");
+    return entry === null || entry === undefined ? (
+      <span className="text-muted">Empty</span>
+    ) : (
+      String(entry)
+    );
   };
   if (
     Array.isArray(value) &&
@@ -413,6 +449,9 @@ function AnalysisOutput({
     value.every((v) => v && typeof v === "object" && !Array.isArray(v))
   ) {
     const columns = Array.from(new Set(value.flatMap((v) => Object.keys(v))));
+    const figures = new Set(
+      columns.filter((c) => isFigureColumn(value.map((row) => row[c]))),
+    );
     return (
       <>
         <div
@@ -425,7 +464,9 @@ function AnalysisOutput({
             <thead>
               <tr>
                 {columns.map((c) => (
-                  <th key={c}>{c}</th>
+                  <th key={c} className={figures.has(c) ? "text-right" : undefined}>
+                    {c}
+                  </th>
                 ))}
               </tr>
             </thead>
@@ -433,7 +474,9 @@ function AnalysisOutput({
               {value.slice(0, 50).map((row, i) => (
                 <tr key={i}>
                   {columns.map((c) => (
-                    <td key={c}>{cell(row[c])}</td>
+                    <td key={c} className={figures.has(c) ? "num" : undefined}>
+                      {cell(row[c])}
+                    </td>
                   ))}
                 </tr>
               ))}
@@ -441,7 +484,7 @@ function AnalysisOutput({
           </table>
         </div>
         {value.length > 50 && (
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-2 text-[14px] text-muted">
             Showing 50 of {value.length} result rows. Download JSON for the full
             result.
           </p>
@@ -460,10 +503,15 @@ function AnalysisOutput({
         {Object.entries(value).map(([key, v]) => (
           <div
             key={key}
-            className={`flex min-w-0 flex-col gap-2 py-3 ${v === null || typeof v !== "object" ? "sm:flex-row sm:justify-between" : ""}`}
+            className={`flex min-w-0 flex-col gap-1 px-3 py-2.5 ${v === null || typeof v !== "object" ? "sm:flex-row sm:justify-between" : ""}`}
           >
-            <dt className="break-words text-sm text-muted">{key}</dt>
-            <dd className="min-w-0 break-words text-sm">
+            <dt className="break-words text-[15px] text-muted">{key}</dt>
+            <dd
+              className={cn(
+                "min-w-0 break-words text-[15px]",
+                typeof v === "number" && "figure",
+              )}
+            >
               {v !== null && typeof v === "object" ? (
                 <AnalysisOutput value={v} depth={depth + 1} />
               ) : (
@@ -476,13 +524,13 @@ function AnalysisOutput({
     );
   }
   if (Array.isArray(value) && value.length === 0)
-    return <p className="py-3 text-sm text-muted">No result rows.</p>;
+    return <p className="text-[15px] text-muted">None.</p>;
   if (value === null || typeof value !== "object")
-    return <p className="break-words py-3 text-sm">{cell(value)}</p>;
+    return <p className="break-words py-3 text-[15px]">{cell(value)}</p>;
   return (
     <details>
-      <summary className="min-h-11 cursor-pointer py-3 text-sm text-muted">
-        View structured result
+      <summary className="min-h-11 py-3 text-[15px] text-accent">
+        Show the full result
       </summary>
       <pre className="code-evidence">{JSON.stringify(value, null, 2)}</pre>
     </details>

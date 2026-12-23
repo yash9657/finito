@@ -3,15 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import {
-  ArrowRight,
-  FileSpreadsheet,
-  Loader2,
-  RefreshCw,
-  Upload,
-  Trash2,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isFigureColumn } from "@/components/data/numeric";
 import type { DataRow, DataSourceMetadata } from "@/lib/data/types";
 
 export function DataLibrary() {
@@ -242,48 +235,46 @@ export function DataLibrary() {
       setBusy(false);
     }
   }
+  const figures = new Set(
+    preview?.columns.filter((c) =>
+      isFigureColumn(preview.rows.map((row) => row.values[c])),
+    ),
+  );
   return (
     <div className="page-container space-y-8">
       <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
           <h1 className="page-title">Your data</h1>
           <p className="page-description">
-            Bring the files. Keep their context.
+            The files people here can ask questions about.
           </p>
         </div>
         <Link
           href="/investigations"
-          className="inline-flex min-h-11 items-center gap-2 text-sm text-accent"
+          className="text-link inline-flex min-h-11 items-center text-[15px]"
         >
-          Ask your data <ArrowRight size={16} />
+          Ask a question about them
         </Link>
       </header>
       {!loading && viewer && !viewer.canUpload && (
-        <p className="text-sm text-muted">
-          You have read-only access to this data library. An administrator or
-          analyst can upload new files.
+        <p className="text-[15px] text-muted">
+          You can read these files. An administrator or analyst can upload new
+          ones.
         </p>
       )}
       <section
-        className="rounded-lg border border-border bg-card p-5 sm:p-7"
+        className="rounded-lg bg-card-hover p-5 sm:p-7"
         aria-label="Upload data"
       >
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-2xl">
-            <h2 className="text-lg font-medium">
-              A workspace for unfamiliar files
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              Spreadsheets with multiple sheets, delimited exports, JSON, and
-              text-based documents. Inspect what was read before you ask a
-              question.
-            </p>
+            <h2 className="section-title">Upload a file</h2>
             <p
               id="file-help"
-              className="mt-3 text-xs leading-relaxed text-muted"
+              className="mt-2 max-w-[64ch] text-[15px] leading-6 text-muted"
             >
-              CSV, TSV, XLSX, XLS, JSON, JSONL, TXT, MD or text-based PDF · up
-              to 20 MB per file. Scanned pages need text extraction first.
+              CSV, TSV, XLSX, XLS, JSON, JSONL, TXT, MD or PDF, up to 20 MB. A
+              PDF has to contain text, so scanned pages cannot be read.
             </p>
           </div>
           <div className="shrink-0">
@@ -305,20 +296,15 @@ export function DataLibrary() {
               disabled={busy || !viewer?.canUpload}
               onClick={() => fileRef.current?.click()}
             >
-              {busy ? (
-                <Loader2 size={16} className="mr-2 animate-spin" />
-              ) : (
-                <Upload size={16} className="mr-2" />
-              )}
-              {busy ? "Working…" : "Upload file"}
+              {busy ? "Working…" : "Choose a file"}
             </Button>
           </div>
         </div>
-        <details className="mt-4">
-          <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm text-muted">
-            Import options
+        <details className="mt-2">
+          <summary className="min-h-11 py-3 text-[15px] text-accent">
+            Set the header row yourself
           </summary>
-          <label className="mt-2 flex max-w-sm flex-col gap-2 text-sm">
+          <label className="mt-1 flex max-w-md flex-col gap-1.5 text-[15px] font-semibold">
             Header row in the first table
             <input
               type="number"
@@ -328,13 +314,12 @@ export function DataLibrary() {
               value={headerRow}
               onChange={(e) => setHeaderRow(e.target.value)}
               placeholder="Detect automatically"
-              className="field-control"
+              className="field-control font-normal"
               disabled={busy}
             />
-            <span className="text-xs leading-relaxed text-muted">
-              Leave blank for automatic detection, or enter the original row
-              number. Use 0 if there is no header. Other sheets are detected
-              individually.
+            <span className="text-[14px] font-normal leading-6 text-muted">
+              Leave it blank to detect it. Use 0 if there is no header. Other
+              sheets are always detected.
             </span>
           </label>
         </details>
@@ -342,38 +327,38 @@ export function DataLibrary() {
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 text-sm text-error"
+          className="flex flex-wrap items-center justify-between gap-3 text-[15px] text-error"
         >
           <p>{error}</p>
           <Button variant="outline" onClick={() => void load()}>
-            <RefreshCw size={16} className="mr-2" />
-            Retry
+            Try again
           </Button>
         </div>
       )}
       {notice && (
-        <p role="status" className="text-sm text-accent">
+        <p role="status" className="text-[15px] font-semibold text-accent">
           {notice}
         </p>
       )}
       <div className="workspace-split">
         <section aria-labelledby="files-heading" className="min-w-0">
-          <h2 id="files-heading" className="mb-4 text-lg font-medium">
+          <h2 id="files-heading" className="section-title mb-3">
             Files{" "}
-            <span className="ml-2 text-sm text-muted">{sources.length}</span>
+            <span className="ml-1 font-normal text-muted">{sources.length}</span>
           </h2>
           {loading && (
-            <p role="status" className="py-8 text-sm text-muted">
+            <p role="status" className="py-6 text-[15px] text-muted">
               Loading files…
             </p>
           )}
           {!loading && !sources.length && (
-            <p className="border-t border-border py-8 text-sm leading-relaxed text-muted">
-              Upload your first file to explore its sheets and columns. Workflow
-              exports remain available to the agent automatically.
+            <p className="border-t-2 border-foreground px-3 py-5 text-[15px] leading-6 text-muted">
+              No files yet. Files you upload to a workflow can be used in
+              questions without adding them here.
             </p>
           )}
-          <div className="divide-y divide-border border-y border-border">
+          {sources.length > 0 && (
+          <div className="divide-y divide-border border-t-2 border-foreground">
             {sources.map((item) => (
               <button
                 type="button"
@@ -384,33 +369,32 @@ export function DataLibrary() {
                   setTableId(item.tables[0]?.id ?? "t0");
                   setOffset(0);
                 }}
-                className={`flex min-h-20 w-full gap-3 p-4 text-left transition-colors ${selected === item.id ? "bg-card-hover" : "hover:bg-card"}`}
+                className={`block w-full px-3 py-3.5 text-left focus-visible:outline-offset-[-2px] ${selected === item.id ? "bg-card-hover" : "hover:bg-card-hover"}`}
               >
-                <FileSpreadsheet
-                  size={19}
-                  className="mt-1 shrink-0 text-muted"
-                />
-                <span className="min-w-0">
-                  <span className="block break-words text-sm font-medium">
+                <span className="block min-w-0">
+                  <span
+                    className={`block text-[15px] leading-5 [overflow-wrap:anywhere] ${selected === item.id ? "font-bold" : "font-semibold"}`}
+                  >
                     {item.filename}
                   </span>
-                  <span className="mt-1 block text-xs text-muted">
+                  <span className="mt-1 block text-[14px] text-muted">
                     {item.tables.length}{" "}
-                    {item.tables.length === 1 ? "table" : "tables"} ·{" "}
+                    {item.tables.length === 1 ? "table" : "tables"},{" "}
                     {item.tables
                       .reduce((n, t) => n + t.rowCount, 0)
                       .toLocaleString()}{" "}
                     rows
                   </span>
                   {item.warnings.length > 0 && (
-                    <span className="mt-1 block text-xs text-warning">
-                      Read import notes
+                    <span className="block text-[14px] text-warning">
+                      Has import notes
                     </span>
                   )}
                 </span>
               </button>
             ))}
           </div>
+          )}
           {hasMore && (
             <Button
               variant="ghost"
@@ -424,30 +408,25 @@ export function DataLibrary() {
         </section>
         <section className="min-w-0" aria-label="Source preview">
           {linkedError && (
-            <p role="alert" className="mb-4 text-sm text-error">
+            <p role="alert" className="mb-4 text-[15px] text-error">
               {linkedError}
             </p>
           )}
           {!source ? (
-            <div className="flex min-h-64 flex-col justify-center border-y border-border py-8">
-              <h2 className="text-lg font-medium">
-                Read the source, then reason.
-              </h2>
-              <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted">
-                Select a file to see its tables, original row numbers, and
-                import notes. Uploaded values are preserved; the agent
-                investigates their meaning.
-              </p>
-            </div>
+            <p className="max-w-[56ch] text-[15px] leading-6 text-muted">
+              {sources.length > 0 || loading
+                ? "Choose a file to see its rows, with the row numbers it had in the original."
+                : "When you add a file, its rows show here with the row numbers they had in the original."}
+            </p>
           ) : (
             <>
               <div className="mb-5 flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="break-words text-lg font-medium">
+                  <h2 className="section-title [overflow-wrap:anywhere]">
                     {source.filename}
                   </h2>
-                  <p className="mt-1 text-xs text-muted">
-                    {source.format.toUpperCase()} ·{" "}
+                  <p className="mt-1 text-[14px] text-muted">
+                    {source.format.toUpperCase()},{" "}
                     {(source.byteSize / 1024).toLocaleString(undefined, {
                       maximumFractionDigits: 1,
                     })}{" "}
@@ -456,20 +435,21 @@ export function DataLibrary() {
                 </div>
                 {(viewer?.isAdmin || source.createdBy === viewer?.id) && (
                   <Button
-                    variant="ghost"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
                     aria-label={`Remove ${source.filename}`}
                     onClick={() => setRemoveId(source.id)}
                   >
-                    <Trash2 size={16} />
+                    Remove
                   </Button>
                 )}
               </div>
               {removeId === source.id && (
-                <div className="mb-5 rounded-md border border-border p-4">
-                  <p className="text-sm">
-                    Remove this file from the workspace? Future questions will
-                    no longer be able to read it. Earlier answers retain their
-                    recorded results.
+                <div className="mb-6 rounded-md bg-card-hover p-4">
+                  <p className="max-w-[64ch] text-[15px] leading-6">
+                    Remove this file? New questions will not be able to read it.
+                    Earlier answers keep the results they already recorded.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button
@@ -480,7 +460,7 @@ export function DataLibrary() {
                       Remove file
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       disabled={busy}
                       onClick={() => setRemoveId(null)}
                     >
@@ -490,21 +470,21 @@ export function DataLibrary() {
                 </div>
               )}
               {source.warnings.length > 0 && (
-                <details open className="mb-5 border-y border-border py-3">
-                  <summary className="cursor-pointer text-sm text-warning">
+                <details open className="mb-5">
+                  <summary className="py-2 text-[15px] font-semibold text-warning">
                     Import notes
                   </summary>
-                  <ul className="mt-3 space-y-2 pl-4 text-sm leading-relaxed text-muted">
+                  <ul className="space-y-1.5 pl-4 text-[14px] leading-6 text-muted [overflow-wrap:anywhere]">
                     {source.warnings.map((warning, i) => (
                       <li key={i}>{warning}</li>
                     ))}
                   </ul>
                 </details>
               )}
-              <label className="mb-4 flex flex-col gap-2 text-sm">
+              <label className="mb-3 flex max-w-md flex-col gap-1.5 text-[15px] font-semibold">
                 Table or sheet
                 <select
-                  className="field-control"
+                  className="field-control font-normal"
                   value={tableId}
                   onChange={(e) => {
                     setTableId(e.target.value);
@@ -513,30 +493,29 @@ export function DataLibrary() {
                 >
                   {source.tables.map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name} · {t.rowCount.toLocaleString()} rows
+                      {t.name} ({t.rowCount.toLocaleString()} rows)
                     </option>
                   ))}
                 </select>
               </label>
               {table && (
-                <p className="mb-3 text-xs text-muted">
-                  {table.columns.length} columns ·{" "}
+                <p className="mb-3 text-[14px] leading-6 text-muted">
+                  {table.columns.length} columns.{" "}
                   {table.headerRow
-                    ? `Header inferred at row ${table.headerRow}`
-                    : "Generated column names"}
+                    ? `The header was found in row ${table.headerRow}.`
+                    : "No header was found, so the column names are made up."}
                   {table.preambleRowCount
-                    ? ` · ${table.preambleRowCount} introductory rows retained`
+                    ? ` ${table.preambleRowCount} rows above it were kept.`
                     : ""}
-                  . Scroll the table horizontally to inspect all columns.
                 </p>
               )}
               {previewError && (
-                <p role="alert" className="py-5 text-sm text-error">
+                <p role="alert" className="py-5 text-[15px] text-error">
                   {previewError}
                 </p>
               )}
               {previewLoading && (
-                <p role="status" className="py-5 text-sm text-muted">
+                <p role="status" className="py-5 text-[15px] text-muted">
                   Reading source rows…
                 </p>
               )}
@@ -544,31 +523,31 @@ export function DataLibrary() {
                 <>
                   {preview.preamble.length > 0 && (
                     <details className="mb-4">
-                      <summary className="min-h-11 cursor-pointer py-3 text-sm text-muted">
-                        Introductory rows
+                      <summary className="min-h-11 py-3 text-[15px] text-accent">
+                        Rows above the header
                       </summary>
                       <div className="space-y-2">
                         {preview.preamble.map((row) => (
                           <p
                             key={row.sourceId}
-                            className="break-words text-sm leading-relaxed"
+                            className="break-words text-[14px] leading-6"
                           >
-                            <span className="mr-3 font-mono text-xs text-muted">
+                            <span className="figure mr-3 text-[13px] text-muted">
                               {row.originalRow}
                             </span>
                             {Object.values(row.values)
                               .filter((v) => v !== null && v !== "")
                               .map(String)
-                              .join(" · ")}
+                              .join(", ")}
                           </p>
                         ))}
                       </div>
                     </details>
                   )}
                   {preview.trimmed && (
-                    <p className="mb-3 text-xs text-warning">
-                      Long cell text is shortened in this preview. The agent
-                      reads the original values.
+                    <p className="mb-3 text-[14px] text-warning">
+                      Long cells are cut short here. Questions use the full
+                      values.
                     </p>
                   )}
                   <div
@@ -580,9 +559,14 @@ export function DataLibrary() {
                     <table className="data-table">
                       <thead>
                         <tr>
-                          <th>Row</th>
+                          <th className="num">Row</th>
                           {preview.columns.map((c, i) => (
-                            <th key={i}>{c}</th>
+                            <th
+                              key={i}
+                              className={figures.has(c) ? "text-right" : undefined}
+                            >
+                              {c}
+                            </th>
                           ))}
                         </tr>
                       </thead>
@@ -593,30 +577,36 @@ export function DataLibrary() {
                             className={
                               params.get("source") === source.id &&
                               Number(params.get("row")) === row.originalRow
-                                ? "bg-accent/10"
+                                ? "is-cited"
                                 : undefined
                             }
                           >
-                            <td className="font-mono text-muted">
+                            <td className="num row-number">
                               {row.originalRow}
                             </td>
                             {preview.columns.map((c, i) => (
-                              <td key={i}>{String(row.values[c] ?? "")}</td>
+                              <td
+                                key={i}
+                                className={figures.has(c) ? "num" : undefined}
+                              >
+                                {String(row.values[c] ?? "")}
+                              </td>
                             ))}
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[14px] text-muted">
                     <span>
                       {preview.total
-                        ? `${preview.offset + 1}–${Math.min(preview.offset + preview.rows.length, preview.total)} of ${preview.total.toLocaleString()} rows`
+                        ? `${preview.offset + 1} to ${Math.min(preview.offset + preview.rows.length, preview.total)} of ${preview.total.toLocaleString()} rows`
                         : "No rows"}
                     </span>
                     <div className="flex gap-2">
                       <Button
-                        variant="ghost"
+                        variant="outline"
+                        size="sm"
                         disabled={preview.offset === 0}
                         onClick={() =>
                           setOffset(Math.max(0, preview.offset - 25))
@@ -625,7 +615,8 @@ export function DataLibrary() {
                         Previous
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="outline"
+                        size="sm"
                         disabled={preview.offset + 25 >= preview.total}
                         onClick={() => setOffset(preview.offset + 25)}
                       >

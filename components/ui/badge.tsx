@@ -7,15 +7,18 @@ type BadgeVariant =
   | "accent"
   | "warning"
   | "error"
-  | "running";
+  | "running"
+  | "waiting";
 
+// A status is a word in its own colour. Only `waiting`, which means a person has to act, gets a fill.
 const badgeVariants: Record<BadgeVariant, string> = {
-  default: "border-border bg-card text-foreground",
-  muted: "border-border bg-card text-muted",
-  accent: "border-transparent bg-accent/15 text-accent",
-  warning: "border-transparent bg-warning/15 text-warning",
-  error: "border-transparent bg-error/15 text-error",
-  running: "border-transparent bg-running/15 text-running",
+  default: "text-foreground",
+  muted: "text-muted",
+  accent: "text-accent",
+  warning: "text-warning",
+  error: "text-error",
+  running: "text-running",
+  waiting: "whitespace-nowrap rounded-[5px] bg-waiting px-2 py-0.5 text-on-waiting",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -26,7 +29,7 @@ export function Badge({ className, variant = "default", ...props }: BadgeProps) 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs",
+        "inline-flex items-center gap-1 text-[13px] font-semibold leading-5",
         badgeVariants[variant],
         className,
       )}

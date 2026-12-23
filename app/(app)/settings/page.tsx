@@ -1,17 +1,44 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { LogOut, Cpu, ShieldCheck, BookOpen, ChevronRight } from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentProfile } from "@/lib/auth";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import type { Organization, Profile, ProfileRole } from "@/lib/types";
 
-const ROLE_VARIANT: Record<ProfileRole, "accent" | "warning" | "muted"> = {
-  admin: "accent",
-  reviewer: "warning",
-  analyst: "muted",
+export const metadata: Metadata = { title: "Workspace settings" };
+
+const ROLES: Record<ProfileRole, { name: string; can: string }> = {
+  admin: { name: "Administrator", can: "Runs, approves and changes settings" },
+  reviewer: { name: "Reviewer", can: "Approves results and payments" },
+  analyst: { name: "Analyst", can: "Uploads files and runs workflows" },
 };
+
+const PAGES = [
+  {
+    href: "/settings/models",
+    name: "Models & usage",
+    about: "Connect AI models and see how much they are used.",
+  },
+  {
+    href: "/settings/approvals",
+    name: "Approval controls",
+    about: "Set amount limits, allowed counterparties and standing rules.",
+  },
+  {
+    href: "/settings/memory",
+    name: "Memory & history",
+    about: "Save your preferences and find earlier questions and files.",
+  },
+];
 
 export default async function SettingsPage() {
   const supabase = await createClient();
@@ -37,136 +64,84 @@ export default async function SettingsPage() {
 
   return (
     <div className="page-container min-w-0">
-      <header className="mb-10">
-        <h1 className="page-title">Workspace settings</h1>
-        <p className="page-description">
-          Your organization, its members, and the controls behind every
-          workflow.
+      <h1 className="page-title">
+        {orgError ? "Workspace settings" : (orgData?.name ?? "Workspace settings")}
+      </h1>
+      {orgError && (
+        <p role="alert" className="mt-3 text-[15px] text-error">
+          Your organization&apos;s details did not load. Reload the page to try
+          again.
         </p>
-      </header>
+      )}
 
-      <section className="mb-10 border-y border-border py-6">
-        <h2 className="mb-2 text-sm text-muted">Organization</h2>
-        {orgError ? (
-          <p role="alert" className="text-sm text-error">
-            Unable to load organization details. Refresh this page to try again.
-          </p>
-        ) : (
-          <p className="break-words text-xl font-medium">
-            {orgData?.name ?? "No organization found"}
-          </p>
-        )}
-      </section>
-
-      <nav
-        aria-label="Workspace configuration"
-        className="mb-10 divide-y divide-border border-b border-border"
-      >
-        <Link
-          href="/settings/models"
-          className="group flex min-w-0 items-start gap-4 py-5 transition-colors hover:text-accent"
-        >
-          <Cpu
-            aria-hidden="true"
-            className="mt-1 h-5 w-5 shrink-0 text-muted"
-            strokeWidth={1.75}
-          />
-          <div className="min-w-0 flex-1">
-            <h2 className="font-medium">Models & usage</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              Connect providers, choose workflow models, and review model usage.
-            </p>
-          </div>
-          <ChevronRight
-            aria-hidden="true"
-            className="mt-1 h-5 w-5 shrink-0 text-muted"
-          />
-        </Link>
-        <Link
-          href="/settings/approvals"
-          className="group flex min-w-0 items-start gap-4 py-5 transition-colors hover:text-accent"
-        >
-          <ShieldCheck
-            aria-hidden="true"
-            className="mt-1 h-5 w-5 shrink-0 text-muted"
-            strokeWidth={1.75}
-          />
-          <div className="min-w-0 flex-1">
-            <h2 className="font-medium">Approval controls</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              Set amount limits, approved counterparties, reviewer requirements,
-              and standing rules.
-            </p>
-          </div>
-          <ChevronRight
-            aria-hidden="true"
-            className="mt-1 h-5 w-5 shrink-0 text-muted"
-          />
-        </Link>
-        <Link
-          href="/settings/memory"
-          className="group flex min-w-0 items-start gap-4 py-5 transition-colors hover:text-accent"
-        >
-          <BookOpen
-            aria-hidden="true"
-            className="mt-1 h-5 w-5 shrink-0 text-muted"
-            strokeWidth={1.75}
-          />
-          <div className="min-w-0 flex-1">
-            <h2 className="font-medium">Memory & history</h2>
-            <p className="mt-1 text-sm leading-6 text-muted">
-              Manage your saved preferences and find previous questions and
-              files.
-            </p>
-          </div>
-          <ChevronRight
-            aria-hidden="true"
-            className="mt-1 h-5 w-5 shrink-0 text-muted"
-          />
-        </Link>
-      </nav>
-
-      <section className="mb-10">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-medium">Members</h2>
-          <span className="text-sm text-muted">
-            {members.length} {members.length === 1 ? "member" : "members"}
-          </span>
-        </div>
+      <section className="mt-10">
+        <h2 className="section-title mb-3">
+          {membersError
+            ? "Members"
+            : `${members.length} ${members.length === 1 ? "member" : "members"}`}
+        </h2>
         {membersError ? (
-          <p role="alert" className="py-5 text-sm text-error">
-            Unable to load members. Refresh this page to try again.
+          <p role="alert" className="text-[15px] text-error">
+            The members did not load. Reload the page to try again.
           </p>
         ) : members.length === 0 ? (
-          <p className="py-5 text-sm text-muted">No members found.</p>
+          <p className="text-[15px] text-muted">No members found.</p>
         ) : (
-          <ul className="divide-y divide-border border-y border-border">
-            {members.map((m) => (
-              <li
-                key={m.id}
-                className="flex min-w-0 flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
-              >
-                <p className="min-w-0 break-all text-sm">
-                  {m.email}
-                  {m.id === profile?.id && (
-                    <span className="ml-2 text-muted">(you)</span>
-                  )}
-                </p>
-                <Badge
-                  className="w-fit shrink-0"
-                  variant={ROLE_VARIANT[m.role]}
-                >
-                  {m.role}
-                </Badge>
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Email</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead className="hidden md:table-cell">
+                  What they can do
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {members.map((m) => (
+                <TableRow key={m.id}>
+                  <TableCell className="text-[15px] [overflow-wrap:anywhere]">
+                    {m.email}
+                    {m.id === profile?.id && (
+                      <span className="text-muted"> (you)</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-[15px]">
+                    {ROLES[m.role].name}
+                  </TableCell>
+                  <TableCell className="hidden text-muted md:table-cell">
+                    {ROLES[m.role].can}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </section>
 
+      <nav aria-label="Workspace configuration" className="mt-12">
+        <h2 className="section-title mb-3">Other settings</h2>
+        <ul className="max-w-2xl divide-y divide-border border-y border-border">
+          {PAGES.map((page) => (
+            <li key={page.href}>
+              <Link
+                href={page.href}
+                className="block px-3 py-4 hover:bg-card-hover"
+              >
+                <span className="text-[17px] font-semibold text-accent underline underline-offset-4">
+                  {page.name}
+                </span>
+                <span className="mt-1 block text-[15px] text-muted">
+                  {page.about}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <SignOutButton redirectUrl="/login">
-        <Button variant="outline">
-          <LogOut aria-hidden="true" className="h-4 w-4" />
+        <Button variant="outline" className="mt-10">
           Sign out
         </Button>
       </SignOutButton>

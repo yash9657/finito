@@ -47,3 +47,6 @@ __pycache__/
 
 # Supabase local link state
 /supabase/.temp/
+
+# clerk configuration (can include secrets)
+/.clerk/

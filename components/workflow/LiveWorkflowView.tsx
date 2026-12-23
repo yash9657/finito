@@ -10,23 +10,15 @@ import type { StepRow } from "@/lib/types";
  */
 export function LiveWorkflowView({ steps }: { steps: StepRow[] }) {
   return (
-    <div className="flex min-w-0 flex-col">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="text-sm font-semibold text-foreground">
-          Workflow activity
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          {steps.length} {steps.length === 1 ? "step" : "steps"}
+    <section className="min-w-0">
+      <h2 className="section-title mb-4">Steps</h2>
+      {steps.length === 0 ? (
+        <p className="text-[15px] text-muted">
+          No step has started. They are listed here once the run begins.
         </p>
-      </div>
-
-      <div className="min-w-0 flex-1 p-4">
-        {steps.length === 0 ? (
-          <p className="text-sm text-muted">No steps yet.</p>
-        ) : (
-          <WorkflowTrack steps={steps} />
-        )}
-      </div>
-    </div>
+      ) : (
+        <WorkflowTrack steps={steps} />
+      )}
+    </section>
   );
 }

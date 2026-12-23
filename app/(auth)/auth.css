@@ -1,0 +1,301 @@
+/* Sign-in and sign-up. The Clerk form sits on a torn sheet; the machine and its tape sit beside it.
+   The page is teal without `.on-teal`, so the sheet keeps the light tokens Clerk's theme reads. */
+.auth-page {
+  min-height: 100svh;
+  overflow-x: clip;
+  background: #006b6e;
+  padding: 16px max(5vw, 16px) 72px;
+}
+.auth-header {
+  max-width: 1160px;
+  margin-inline: auto;
+}
+.auth-header .brand {
+  min-height: 44px;
+}
+.auth-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  gap: 48px clamp(40px, 8vw, 128px);
+  align-items: start;
+  max-width: 1160px;
+  margin: clamp(16px, 4vh, 48px) auto 0;
+}
+.auth-sheet {
+  grid-column: 2;
+}
+.auth-story {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.auth-story h2 {
+  max-width: 13em;
+  margin: 0;
+  font-size: clamp(34px, 3.4vw, 48px);
+  font-weight: 700;
+  line-height: 1.02;
+}
+.auth-story > p {
+  margin: 16px 0 0;
+}
+.auth-story ol {
+  display: grid;
+  gap: 10px;
+  max-width: 30em;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.auth-header :focus-visible {
+  outline: 3px solid #fff;
+}
+
+/* A sheet torn off along the bottom, with a flat shadow */
+.auth-torn {
+  position: relative;
+  background: #fff;
+}
+.auth-torn::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;
+  height: 9px;
+  background: conic-gradient(from -45deg at 50% 100%, #fff 90deg, #0000 0) 0 0 / 18px 9px;
+}
+
+/* The form sheet. Clerk's own card is flattened so there is one surface, not a card in a card. */
+.auth-paper {
+  filter: drop-shadow(10px 10px 0 var(--accent-strong));
+  border-radius: 4px 4px 0 0;
+}
+.auth-paper .cl-rootBox,
+.auth-paper .cl-cardBox,
+.auth-paper .cl-card {
+  width: 100%;
+  max-width: none;
+}
+.auth-paper .cl-cardBox,
+.auth-paper .cl-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.auth-paper .cl-card {
+  padding: 40px 40px 28px;
+}
+.auth-paper .cl-footer {
+  background: none;
+}
+.auth-paper .cl-header {
+  text-align: left;
+}
+
+/* Clerk's back link is a bare text line; give it a full touch target. */
+.auth-paper .cl-backRow a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 12px;
+}
+
+/* Loading and failure */
+.auth-fallback {
+  /* The foot leaves room for Clerk's footer, so the sheet keeps its height when the form arrives. */
+  padding: 40px 40px 160px;
+}
+.auth-fallback h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.auth-fallback > p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+.auth-ghost {
+  display: grid;
+  gap: 24px;
+  margin-top: 29px;
+}
+.auth-ghost-row {
+  display: flex;
+  gap: 16px;
+  padding-top: 28px;
+}
+.auth-ghost-control {
+  flex: 1;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.auth-ghost-control.is-primary {
+  margin-top: 8px;
+  border: 0;
+  background: var(--card-hover);
+}
+.auth-ghost-rule {
+  height: 1px;
+  margin: 10px 0 11px;
+  background: var(--border);
+}
+.auth-late {
+  margin-top: 28px;
+}
+.auth-late p {
+  margin: 0;
+}
+.auth-late button {
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.auth-late button:hover {
+  background: var(--accent-strong);
+}
+
+/* The machine and its tape */
+.auth-machine {
+  width: min(100%, 440px);
+  margin: 32px 0 0;
+}
+.auth-machine-body {
+  position: relative;
+  z-index: 1;
+  padding: 20px 26px 24px;
+  border-radius: 34px 34px 26px 26px;
+  background: var(--machine);
+  box-shadow:
+    inset 0 4px 0 #ff9a6b,
+    inset 0 -12px 0 var(--machine-deep);
+}
+.auth-machine-display {
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #1b0f0a;
+  color: #ffd9b8;
+  font: 600 30px/1 var(--font-mono);
+  text-align: right;
+}
+.auth-machine-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.auth-machine-keys span {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--machine-ink);
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 5px 0 #b63c0a;
+}
+.auth-machine-keys span:last-child {
+  background: #082a2c;
+  color: #fff;
+}
+.auth-machine-slot {
+  height: 12px;
+  margin-top: 20px;
+  border-radius: 6px;
+  background: #5a1c03;
+}
+.auth-tape-window {
+  position: relative;
+  z-index: 2;
+  margin: -30px 38px 0;
+  padding: 0 8px 18px 0;
+  overflow: hidden;
+}
+.auth-tape {
+  padding: 16px 18px 12px;
+  color: #082a2c;
+  font: 500 14px/1.65 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  filter: drop-shadow(8px 8px 0 #00474b);
+  animation: auth-print 0.9s steps(12);
+}
+.auth-tape figcaption {
+  margin-bottom: 8px;
+  color: #4b6263;
+}
+.auth-tape dl {
+  margin: 0;
+}
+.auth-tape dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.auth-tape dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.auth-tape .is-total {
+  margin-block: 4px 8px;
+  border-top: 2px solid;
+  font-weight: 700;
+}
+.auth-tape .is-red {
+  color: #c62405;
+  font-weight: 700;
+}
+@keyframes auth-print {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@media (max-width: 960px) {
+  .auth-frame {
+    grid-template-columns: minmax(0, 460px);
+    justify-content: center;
+    gap: 56px;
+    margin-top: 12px;
+  }
+  .auth-sheet,
+  .auth-story {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+@media (max-width: 480px) {
+  .auth-paper .cl-card {
+    padding: 28px 22px 20px;
+  }
+  .auth-fallback {
+    padding: 28px 22px 160px;
+  }
+  .auth-ghost-row {
+    flex-direction: column;
+    gap: 44px;
+  }
+  .auth-ghost-row .auth-ghost-control {
+    flex: none;
+  }
+  .auth-tape-window {
+    margin-inline: 26px;
+  }
+  .auth-tape {
+    padding-inline: 12px;
+    font-size: 12.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-tape {
+    animation: none;
+  }
+}

@@ -1,3 +1,5 @@
+> Superseded December 2026. The site now uses the "Adding machine" direction in DESIGN.md. Kept for history.
+
 # FinFlow workspace extension
 
 Mode: Operate. Routes: dashboard, workflows/new, workflows/[id], reports, investigations, data, settings, models, approvals, memory.

@@ -13,7 +13,7 @@ Original files, conversations, workflow records and private activity history rem
 Inferred from the repository and the user's brief: controllers, finance operations teams, and FP&A analysts managing a close. They need visible evidence, readable exceptions, and deliberate approval controls.
 
 ## Requested direction
-The user requests native Fireworks AI support for open-weight models, reliability improvements across current features, a new public landing page, and a coherent redesign using design tokens. Preserve the FinFlow name from the existing app unless directed otherwise. The user selected dark institutional: graphite, cool white, precise financial typography.
+The user requests native Fireworks AI support for open-weight models, reliability improvements across current features, a new public landing page, and a coherent redesign using design tokens. In December 2026 the user replaced the earlier dark direction with "Adding machine"; see DESIGN.md. Preserve the FinFlow name from the existing app unless directed otherwise.
 
 ## Constraints
 Preserve existing work and data. Do not claim Concourse feature parity or production certification. Display sample data as illustrative. Keep financial results, permission boundaries, and evidence inspectable. Protect server credentials. Keyboard and mobile web access are required.

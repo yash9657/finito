@@ -1,21 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import type { ActionTypeSpec } from "@/lib/approvals/action-types";
 import type { RuleRow } from "@/components/settings/ApprovalsManager";
 
-const STATE_VARIANT: Record<string, "accent" | "muted" | "error"> = {
+const STATE_VARIANT: Record<string, "accent" | "muted"> = {
   live: "accent",
   expired: "muted",
   consumed: "muted",
-  revoked: "error",
+  revoked: "muted",
 };
 const INPUT =
-  "min-h-11 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground disabled:opacity-60 sm:text-sm";
+  "field-control";
 
 export default function StandingRulesList({
   rules,
@@ -140,49 +139,55 @@ export default function StandingRulesList({
   }
 
   return (
-    <div className="border-y border-border">
+    <div>
       {rules.length === 0 ? (
-        <p className="py-6 text-sm leading-6 text-muted">
-          No standing rules. Actions that need authorization are sent to a
-          reviewer. You can create a rule here or while reviewing a matching
-          action.
+        <p className="max-w-[64ch] text-[15px] leading-6 text-muted">
+          There are no standing rules, so a reviewer is asked every time. You
+          can add one here, or while approving a payment.
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border border-t-2 border-foreground">
           {rules.map((r) => (
             <li
               key={r.id}
-              className="flex min-w-0 flex-col gap-3 py-5 sm:flex-row sm:items-start sm:justify-between"
+              className="flex min-w-0 flex-col gap-3 px-3 py-4 sm:flex-row sm:items-start sm:justify-between"
             >
-              <div className="min-w-0 space-y-2">
+              <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-medium">
+                  <h3 className="text-[17px] font-semibold">
                     {actionTypes.find((s) => s.id === r.action_type)?.label ??
                       r.action_type.replace(/_/g, " ")}
                   </h3>
                   <Badge variant={STATE_VARIANT[r.state] ?? "muted"}>
-                    {r.state === "live" ? "Active" : r.state}
+                    {r.state === "live"
+                      ? "Active"
+                      : r.state === "consumed"
+                        ? "Used"
+                        : r.state.charAt(0).toUpperCase() + r.state.slice(1)}
                   </Badge>
                 </div>
-                <p className="break-words text-sm">{r.binding}</p>
-                <p className="text-sm text-muted">
+                <p className="break-words text-[15px] first-letter:uppercase">
+                  {r.binding.replace(/^\(|\)$/g, "")}
+                </p>
+                <p className="text-[15px] text-muted">
                   {r.scope === "standing"
-                    ? "Standing authorization"
-                    : r.scope.replace(/_/g, " ")}{" "}
-                  · Created {formatDate(r.created_at)}
+                    ? "Until revoked"
+                    : r.scope === "once"
+                      ? "One payment"
+                      : "One run"}
+                  , created {formatDate(r.created_at)}
                   {r.expires_at
-                    ? ` · Expires ${formatDate(r.expires_at)}`
-                    : " · No expiration"}
+                    ? `, expires ${formatDate(r.expires_at)}`
+                    : ", no end date"}
                 </p>
               </div>
               {isAdmin && r.state === "live" && (
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   disabled={busy}
                   onClick={() => revoke(r)}
                   className="self-start"
                 >
-                  <Trash2 aria-hidden="true" className="h-4 w-4 text-error" />
                   Revoke rule
                 </Button>
               )}
@@ -191,7 +196,7 @@ export default function StandingRulesList({
         </ul>
       )}
       {isAdmin && (
-        <div className="border-t border-border py-5">
+        <div className="mt-5">
           {!adding ? (
             <Button
               variant="outline"
@@ -201,7 +206,6 @@ export default function StandingRulesList({
                 setAdding(true);
               }}
             >
-              <Plus aria-hidden="true" className="h-4 w-4" />
               Add standing rule
             </Button>
           ) : (
@@ -210,14 +214,14 @@ export default function StandingRulesList({
                 event.preventDefault();
                 void mint();
               }}
-              className="space-y-5"
+              className="max-w-3xl space-y-5 rounded-lg bg-card-hover p-5 sm:p-7"
             >
-              <h3 className="font-medium">New standing rule</h3>
+              <h3 className="text-[17px] font-semibold">New standing rule</h3>
               <fieldset
                 disabled={busy}
                 className="grid min-w-0 gap-5 sm:grid-cols-2"
               >
-                <label className="flex min-w-0 flex-col gap-2 text-sm">
+                <label className="flex min-w-0 flex-col gap-2 text-[15px]">
                   Action type
                   <select
                     value={actionType}
@@ -231,7 +235,7 @@ export default function StandingRulesList({
                     ))}
                   </select>
                 </label>
-                <label className="flex min-w-0 flex-col gap-2 text-sm">
+                <label className="flex min-w-0 flex-col gap-2 text-[15px]">
                   {spec?.counterpartyLabel ?? "Counterparty"}
                   <input
                     value={counterparty}
@@ -244,7 +248,7 @@ export default function StandingRulesList({
                     counterparty.
                   </span>
                 </label>
-                <label className="flex min-w-0 flex-col gap-2 text-sm">
+                <label className="flex min-w-0 flex-col gap-2 text-[15px]">
                   Maximum amount (USD)
                   <input
                     value={maxAmount}
@@ -257,7 +261,7 @@ export default function StandingRulesList({
                     Includes actions equal to this amount.
                   </span>
                 </label>
-                <label className="flex min-w-0 flex-col gap-2 text-sm">
+                <label className="flex min-w-0 flex-col gap-2 text-[15px]">
                   Expiration date (optional)
                   <input
                     type="date"
@@ -269,7 +273,7 @@ export default function StandingRulesList({
                     Expires at the end of this date in UTC.
                   </span>
                 </label>
-                <label className="flex min-w-0 flex-col gap-2 text-sm sm:col-span-2">
+                <label className="flex min-w-0 flex-col gap-2 text-[15px] sm:col-span-2">
                   Reason for this rule (optional)
                   <input
                     value={note}
@@ -280,30 +284,22 @@ export default function StandingRulesList({
                   />
                 </label>
               </fieldset>
-              <p className="text-sm leading-6 text-muted">
+              <p className="text-[15px] leading-6 text-muted">
                 Set a counterparty, an amount limit, or both. Organization
                 limits still apply to every action.
               </p>
               {error && (
-                <p role="alert" className="text-sm text-error">
+                <p role="alert" className="text-[15px] text-error">
                   {error}
                 </p>
               )}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="accent" disabled={busy}>
-                  {busy ? (
-                    <Loader2
-                      aria-hidden="true"
-                      className="h-4 w-4 animate-spin"
-                    />
-                  ) : (
-                    <ShieldCheck aria-hidden="true" className="h-4 w-4" />
-                  )}
                   {busy ? "Creating…" : "Create rule"}
                 </Button>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="outline"
                   onClick={() => setAdding(false)}
                   disabled={busy}
                 >
@@ -313,7 +309,7 @@ export default function StandingRulesList({
             </form>
           )}
           {!adding && error && (
-            <p role="alert" className="mt-3 text-sm text-error">
+            <p role="alert" className="mt-3 text-[15px] text-error">
               {error}
             </p>
           )}

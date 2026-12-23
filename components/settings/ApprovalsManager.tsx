@@ -52,11 +52,11 @@ export default function ApprovalsManager({ isAdmin }: { isAdmin: boolean }) {
   }, [reload]);
 
   return (
-    <div className="flex min-w-0 flex-col gap-10">
+    <div className="flex min-w-0 flex-col gap-14">
       {error && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-3 text-sm text-error"
+          className="flex flex-wrap items-center gap-3 text-[15px] text-error"
         >
           {error}
           <Button
@@ -69,16 +69,16 @@ export default function ApprovalsManager({ isAdmin }: { isAdmin: boolean }) {
         </div>
       )}
       {loading && (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-[15px] text-muted">
           Loading approval controls…
         </p>
       )}
       {policy && (
         <section>
-          <h2 className="mb-2 text-lg font-medium">Organization limits</h2>
-          <p className="mb-5 max-w-3xl text-sm leading-6 text-muted">
-            These limits apply before any approval. A reviewer cannot override a
-            blocked action.
+          <h2 className="mb-2 section-title">Organization limits</h2>
+          <p className="mb-5 max-w-3xl text-[15px] leading-6 text-muted">
+            These apply before anyone is asked. Nobody can approve something they
+            block.
           </p>
           <ApprovalPolicyEditor
             policy={policy}
@@ -89,11 +89,10 @@ export default function ApprovalsManager({ isAdmin }: { isAdmin: boolean }) {
       )}
       {policy && (
         <section>
-          <h2 className="mb-2 text-lg font-medium">Standing rules</h2>
-          <p className="mb-5 max-w-3xl text-sm leading-6 text-muted">
-            Authorize a defined set of routine actions in advance. Each rule
-            remains subject to organization limits and the workflow’s financial
-            checks.
+          <h2 className="mb-2 section-title">Standing rules</h2>
+          <p className="mb-5 max-w-3xl text-[15px] leading-6 text-muted">
+            Payments that match a rule are authorized without asking. The limits
+            above and the checks in each workflow still apply.
           </p>
           <StandingRulesList
             rules={rules}

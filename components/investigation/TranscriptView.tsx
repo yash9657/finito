@@ -16,18 +16,7 @@
  */
 
 import { useId, useState } from "react";
-import {
-  AlertTriangle,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Layers,
-  Loader2,
-  Radio,
-  Scissors,
-  Terminal,
-  Wrench,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { HarnessEvent } from "@/lib/types";
 
@@ -68,23 +57,16 @@ export function TranscriptView({ events, live, subscribed }: Props) {
   }
 
   return (
-    <div className="min-w-0 space-y-6">
-      <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-        <Radio
-          className={cn(
-            "h-3.5 w-3.5",
-            subscribed ? "text-accent" : "text-muted",
-          )}
-        />
+    <div className="min-w-0 space-y-4">
+      <p className="text-[14px] text-muted">
         {/* Said out loud rather than left to guess: a transcript that has quietly stopped
             updating looks identical to one whose run has stalled. */}
         {live
           ? subscribed
-            ? "Live updates connected"
+            ? "Updating live."
             : "Reconnecting. Checking for updates every 10 seconds."
-          : "Saved activity record"}
-        <span className="ml-auto shrink-0">{events.length} events</span>
-      </div>
+          : `${events.length} events saved.`}
+      </p>
 
       {turns.map((turn) => (
         <TurnBlock
@@ -95,10 +77,7 @@ export function TranscriptView({ events, live, subscribed }: Props) {
       ))}
 
       {live && (
-        <div className="flex items-center gap-2 px-3 py-2 text-sm text-muted">
-          <Loader2 className="h-4 w-4 animate-spin" />
-          Working…
-        </div>
+        <p className="py-2 text-[14px] text-running">Working…</p>
       )}
     </div>
   );
@@ -127,17 +106,16 @@ function TurnBlock({
 
   return (
     <div className="min-w-0 border-t border-border">
-      <div className="flex flex-wrap items-center gap-3 py-3">
-        <span className="text-sm font-medium">
+      <div className="flex flex-wrap items-center gap-x-3 pb-1 pt-3">
+        <span className="text-[15px] font-semibold">
           {turn.number === 0 ? "Preparation" : `Step ${turn.number}`}
         </span>
         {calls.length > 1 && (
-          <span className="flex items-center gap-2 text-sm text-muted">
-            <Layers className="h-3 w-3" />
-            {calls.length} tools used together
+          <span className="text-[14px] text-muted">
+            {calls.length} tools at once
           </span>
         )}
-        <span className="min-w-0 break-all text-sm text-muted sm:ml-auto">
+        <span className="min-w-0 break-all text-[13px] text-muted sm:ml-auto">
           {providerOf(turn.events) ?? ""}
         </span>
       </div>
@@ -146,7 +124,7 @@ function TurnBlock({
         {reasoning.map((event) => (
           <p
             key={event.id}
-            className="whitespace-pre-wrap break-words text-sm leading-7"
+            className="whitespace-pre-wrap break-words text-[15px] leading-6"
           >
             {String((event.payload as { text?: string })?.text ?? "")}
           </p>
@@ -206,17 +184,18 @@ function ToolCallCard({
         aria-expanded={open}
         aria-controls={detailId}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 w-full items-start gap-2 rounded-md py-3 text-left transition-colors hover:bg-card"
+        className="flex min-h-11 w-full items-start gap-2 py-2.5 text-left hover:bg-card-hover"
       >
-        {open ? (
-          <ChevronDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
-        ) : (
-          <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
-        )}
-        <Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted" />
+        <ChevronRight
+          aria-hidden="true"
+          className={cn(
+            "mt-1 h-4 w-4 shrink-0 text-muted transition-transform",
+            open && "rotate-90",
+          )}
+        />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="break-words text-sm font-medium">
+            <span className="break-words text-[15px]">
               {payload.tool
                 ?.replace(/_/g, " ")
                 .replace(/^./, (c) => c.toUpperCase()) ?? "Tool request"}
@@ -225,25 +204,25 @@ function ToolCallCard({
               /* Never silent (D-G17): a rising salvage rate is the signal a local model is
                  not fit for purpose, and a user should be able to see it here. */
               <span
-                className="rounded bg-warning/10 px-2 py-1 text-sm text-warning"
+                className="text-[13px] font-semibold text-warning"
                 title={`Recovered from malformed model output (${payload.salvage_strategy})`}
               >
                 Request repaired
               </span>
             )}
             {payload.refused && (
-              <span className="rounded bg-warning/10 px-2 py-1 text-sm text-warning">
+              <span className="text-[13px] font-semibold text-warning">
                 Not run: {payload.refused.replace(/_/g, " ")}
               </span>
             )}
             {result === null && (
-              <Loader2 className="h-3 w-3 animate-spin text-muted" />
+              <span className="text-[13px] text-running">Running</span>
             )}
           </span>
           {result !== null && (
             <span
               className={cn(
-                "mt-1 block break-words text-sm leading-6",
+                "block break-words text-[14px] leading-6",
                 failed ? "text-warning" : "text-muted",
               )}
             >
@@ -252,8 +231,8 @@ function ToolCallCard({
           )}
         </span>
         {result !== null && (
-          <span className="shrink-0 font-mono text-xs text-muted">
-            {resultPayload.duration_ms}ms
+          <span className="figure mt-0.5 shrink-0 text-[13px] text-muted">
+            {resultPayload.duration_ms} ms
           </span>
         )}
       </button>
@@ -261,27 +240,27 @@ function ToolCallCard({
       {open && (
         <div id={detailId} className="min-w-0 space-y-4 pb-4">
           <div>
-            <p className="mb-2 text-sm text-muted">Tool inputs</p>
-            <pre className="max-h-72 max-w-full overflow-auto rounded-md bg-card p-3 font-mono text-sm leading-6">
+            <p className="mb-1 text-[13px] font-semibold text-muted">Input</p>
+            <pre className="code-evidence max-h-72">
               {JSON.stringify(payload.arguments ?? {}, null, 2)}
             </pre>
           </div>
           {result !== null && (
             <div>
-              <p className="mb-2 text-sm text-muted">
+              <p className="mb-1 text-[13px] font-semibold text-muted">
                 Result
                 {resultPayload.truncated_for_model && (
                   // The trail keeps the full result; the model saw an excerpt (D-G22). Worth
                   // saying, because the two differ and the difference matters when debugging.
                   <span className="ml-2 text-warning">
-                    the model saw a truncated excerpt of this
+                    The model was shown only part of this
                     {resultPayload.total_rows
                       ? ` (${resultPayload.total_rows} rows)`
                       : ""}
                   </span>
                 )}
               </p>
-              <pre className="max-h-72 max-w-full overflow-auto rounded-md bg-card p-3 font-mono text-sm leading-6">
+              <pre className="code-evidence max-h-72">
                 {JSON.stringify(resultPayload.result ?? {}, null, 2)}
               </pre>
             </div>
@@ -297,10 +276,10 @@ function SpecialEvent({ event }: { event: HarnessEvent }) {
 
   if (event.event_type === "context_compacted") {
     return (
-      <Row icon={<Scissors className="h-3.5 w-3.5" />} tone="muted">
+      <Row tone="muted">
         Summarized {String(payload.dropped_messages)} earlier messages (
-        {String(payload.estimated_tokens_before)} →{" "}
-        {String(payload.estimated_tokens_after)} estimated tokens).{" "}
+        about {String(payload.estimated_tokens_before)} tokens down to{" "}
+        {String(payload.estimated_tokens_after)}).{" "}
         {String(payload.preserved_source_ids)} source citations carried forward.
       </Row>
     );
@@ -308,30 +287,30 @@ function SpecialEvent({ event }: { event: HarnessEvent }) {
 
   if (event.event_type === "provider_state_dropped") {
     return (
-      <Row icon={<AlertTriangle className="h-3.5 w-3.5" />} tone="warn">
+      <Row tone="warn">
         Switched from {String(payload.from_provider)} to{" "}
-        {String(payload.to_provider)} — {String(payload.messages_affected)}{" "}
-        message(s) lost provider-specific reasoning state. The next steps use
-        the saved conversation and source records.
+        {String(payload.to_provider)}. {String(payload.messages_affected)} earlier
+        messages lost their private reasoning, so the next steps rely on the
+        saved conversation and sources.
       </Row>
     );
   }
 
   if (event.event_type === "action_proposed") {
     return (
-      <Row icon={<Check className="h-3.5 w-3.5" />} tone="accent">
+      <Row tone="accent">
         Recommended{" "}
-        <code className="font-mono">{String(payload.action_type)}</code> —{" "}
-        {String(payload.queued_status)}
-        {payload.mandatory_human_review ? " (human review is mandatory)" : ""}.
-        Review it in the approval panel below.
+        {String(payload.action_type).replace(/_/g, " ")}, now{" "}
+        {String(payload.queued_status).replace(/_/g, " ")}
+        {payload.mandatory_human_review ? " (a person has to decide)" : ""}. It
+        is listed after the answer.
       </Row>
     );
   }
 
   if (event.event_type === "action_failed_verification") {
     return (
-      <Row icon={<AlertTriangle className="h-3.5 w-3.5" />} tone="warn">
+      <Row tone="warn">
         A recommendation was rejected before anyone was asked:{" "}
         {String(payload.reason)}
       </Row>
@@ -340,50 +319,47 @@ function SpecialEvent({ event }: { event: HarnessEvent }) {
 
   if (event.event_type === "agent_terminated") {
     return (
-      <Row icon={<AlertTriangle className="h-3.5 w-3.5" />} tone="warn">
+      <Row tone="warn">
         Stopped: {String(payload.reason).replace(/_/g, " ")}
-        {payload.detail ? ` — ${String(payload.detail)}` : ""}
+        {payload.detail ? `. ${String(payload.detail)}` : ""}
       </Row>
     );
   }
 
   if (event.event_type === "agent_answered") {
     return (
-      <Row icon={<Check className="h-3.5 w-3.5" />} tone="accent">
-        Answered after {String(payload.turns_used)} steps —{" "}
-        {String(payload.citations)} citations, {String(payload.figures)}{" "}
-        recomputed figures.
+      <Row tone="accent">
+        Answered after {String(payload.turns_used)} steps, with{" "}
+        {String(payload.citations)} citations and {String(payload.figures)}{" "}
+        recalculated figures.
       </Row>
     );
   }
 
   return (
-    <Row icon={<Terminal className="h-3.5 w-3.5" />} tone="muted">
+    <Row tone="muted">
       {event.event_type.replace(/_/g, " ")}
     </Row>
   );
 }
 
 function Row({
-  icon,
   tone,
   children,
 }: {
-  icon: React.ReactNode;
   tone: "muted" | "warn" | "accent";
   children: React.ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "flex items-start gap-2 py-2 text-sm leading-6",
+        "min-w-0 break-words py-1.5 text-[14px] leading-6",
         tone === "muted" && "text-muted",
         tone === "warn" && "text-warning",
         tone === "accent" && "text-foreground",
       )}
     >
-      <span className="mt-0.5 shrink-0">{icon}</span>
-      <span className="min-w-0 break-words">{children}</span>
+      {children}
     </div>
   );
 }
@@ -393,5 +369,5 @@ function providerOf(events: HarnessEvent[]): string | null {
   if (!attributed) return null;
   return [attributed.provider_used, attributed.model_used]
     .filter(Boolean)
-    .join(" · ");
+    .join(" ");
 }

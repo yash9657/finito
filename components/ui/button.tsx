@@ -11,12 +11,15 @@ type Variant =
 type Size = "default" | "sm" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  default: "border border-border bg-card text-foreground hover:bg-border",
-  accent: "bg-accent text-on-accent hover:opacity-90",
-  outline: "border border-border bg-transparent text-foreground hover:bg-card",
-  ghost: "bg-transparent text-foreground hover:bg-card",
-  warning: "bg-warning text-on-accent hover:opacity-90",
-  destructive: "bg-error text-on-accent hover:opacity-90",
+  default: "border border-field bg-card text-foreground hover:bg-card-hover",
+  accent: "bg-accent text-on-accent hover:bg-accent-strong",
+  outline:
+    "border border-field bg-transparent text-foreground hover:bg-card-hover",
+  ghost: "bg-transparent text-foreground hover:bg-card-hover",
+  warning:
+    "border border-warning bg-transparent text-warning hover:bg-card-hover",
+  destructive:
+    "border border-error bg-transparent text-error hover:bg-error hover:text-background",
 };
 
 const sizes: Record<Size, string> = {
@@ -32,6 +35,20 @@ export interface ButtonProps
   size?: Size;
 }
 
+/** The same look for a link, so navigation stays an <a> and never wraps a <button>. */
+export function buttonStyles({
+  variant = "default",
+  size = "default",
+  className,
+}: { variant?: Variant; size?: Size; className?: string } = {}) {
+  return cn(
+    "inline-flex items-center justify-center gap-2 rounded-md text-[15px] font-semibold transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-border disabled:text-muted",
+    variants[variant],
+    sizes[size],
+    className,
+  );
+}
+
 export function Button({
   className,
   variant = "default",
@@ -42,12 +59,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-50",
-        variants[variant],
-        sizes[size],
-        className,
-      )}
+      className={buttonStyles({ variant, size, className })}
       {...props}
     />
   );

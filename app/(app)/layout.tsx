@@ -1,8 +1,11 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { SignOutButton } from "@clerk/nextjs";
 import { createClient } from "@/lib/supabase/server";
+import { SITE_NAME } from "@/lib/site";
 import { getCurrentProfile } from "@/lib/auth";
+import { Brand } from "@/components/Brand";
 import { AppNavigation } from "@/components/AppNavigation";
 import { WorkspaceActivity } from "@/components/WorkspaceActivity";
 import { Button } from "@/components/ui/button";
@@ -10,6 +13,12 @@ import { AuthProvider } from "@/components/AuthProvider";
 
 // Per-user pages: never prerendered, and the build has no Clerk keys.
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  // Restated because a plain string here would drop the root template for the pages below.
+  title: { default: `Workspace | ${SITE_NAME}`, template: `%s | ${SITE_NAME}` },
+  robots: { index: false, follow: false },
+};
+
 export default async function AppLayout({
   children,
 }: {
@@ -21,11 +30,15 @@ export default async function AppLayout({
     // Signed in, but no workspace: a redirect to /login would bounce straight back here.
     return (
       <AuthProvider>
+        <header className="on-teal px-5 py-3.5 sm:px-9">
+          <Brand className="min-h-11" />
+        </header>
         <main className="page-container">
-          <h1 className="page-title">We couldn&apos;t open your workspace.</h1>
+          <h1 className="page-title">Verify your email to open FinFlow</h1>
           <p className="page-description">
-            Your account needs a verified email address. Sign out and sign in
-            again, or try again in a moment.
+            Your workspace opens once the email address on your account is
+            verified. Sign out, sign in again and finish the verification step. If
+            you have already done that, reload this page in a minute.
           </p>
           <SignOutButton redirectUrl="/login">
             <Button variant="outline" className="mt-6">
@@ -53,13 +66,9 @@ export default async function AppLayout({
         </a>
         <AppNavigation
           email={profile.email}
-          organization={org?.name ?? "Finance workspace"}
+          organization={org?.name ?? "Your workspace"}
         />
-        <div className="md:pl-[var(--sidebar-width)]">
-          <header className="no-print hidden h-16 items-center justify-between border-b border-border px-9 text-xs text-muted md:flex">
-            <span>Finance workspace</span>
-            <span>Source. Evidence. Decision.</span>
-          </header>
+        <div className="workspace-body md:pl-[var(--sidebar-width)]">
           <main id="workspace-main" className="min-w-0">
             {children}
           </main>

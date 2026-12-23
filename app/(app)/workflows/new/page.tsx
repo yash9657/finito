@@ -2,92 +2,61 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  Scale,
-  Receipt,
-  TrendingUp,
-  Check,
-  ArrowRight,
-  ArrowLeft,
-  Loader2,
-  FileText,
-  type LucideIcon,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import FileDropzone from "@/components/workflow/FileDropzone";
+import { WORKFLOW_KIND } from "@/components/workflow/status";
 import { WORKFLOW_TYPES, type FileType, type WorkflowType } from "@/lib/types";
 
 /* -------------------------------------------------------------------------- */
-/* Static per-type config (§11.4). Required files + demo filenames for hints.  */
+/* Required files per type (§11.4).                                            */
 /* -------------------------------------------------------------------------- */
 
 interface RequiredFile {
   fileType: FileType;
   label: string;
-  demoFilename: string; // referenced in the empty-state hint (§13)
 }
 
 interface TypeConfig {
   type: WorkflowType;
-  title: string;
-  icon: LucideIcon;
-  blurb: string;
   files: RequiredFile[];
 }
 
 const TYPE_CONFIG: Record<WorkflowType, TypeConfig> = {
   reconciliation: {
     type: "reconciliation",
-    title: "Reconciliation",
-    icon: Scale,
-    blurb:
-      "Match your ERP ledger against the bank statement and flag exceptions.",
     files: [
       {
         fileType: "erp_export",
-        label: "ERP Export",
-        demoFilename: "erp_export_demo.csv",
+        label: "ERP export",
       },
       {
         fileType: "bank_statement",
-        label: "Bank Statement",
-        demoFilename: "bank_statement_demo.csv",
+        label: "Bank statement",
       },
     ],
   },
   ap_matching: {
     type: "ap_matching",
-    title: "Invoice matching",
-    icon: Receipt,
-    blurb: "Match invoices to purchase orders and build the approval queue.",
     files: [
       {
         fileType: "po",
-        label: "Purchase Orders",
-        demoFilename: "purchase_orders_demo.csv",
+        label: "Purchase orders",
       },
       {
         fileType: "invoice",
         label: "Invoices",
-        demoFilename: "invoices_demo.csv",
       },
     ],
   },
   fpa_commentary: {
     type: "fpa_commentary",
-    title: "Variance analysis",
-    icon: TrendingUp,
-    blurb:
-      "Calculate budget-versus-actual differences and prepare commentary for review.",
     files: [
-      { fileType: "budget", label: "Budget", demoFilename: "budget_demo.csv" },
+      { fileType: "budget", label: "Budget" },
       {
         fileType: "actuals",
         label: "Actuals",
-        demoFilename: "actuals_demo.csv",
       },
     ],
   },
@@ -102,7 +71,7 @@ type Stage = 1 | 2 | 3;
 /** Info captured when a FileDropzone reports a successful upload (best-effort). */
 interface UploadedInfo {
   filename?: string;
-  size?: number;
+  sizeBytes?: number;
   sha256?: string;
 }
 
@@ -188,111 +157,87 @@ export default function NewWorkflowPage() {
     }
   }
 
+  const kind = WORKFLOW_KIND[selectedType];
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-6 py-10">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">New workflow</h1>
+    <div className="page-container">
+      <div className="max-w-3xl">
+        <h1 className="page-title">
+          {stage === 1 ? "New workflow" : `New ${kind.name.toLowerCase()}`}
+        </h1>
         <StageIndicator stage={stage} />
-      </div>
 
-      {error && (
-        <div className="rounded-md border border-error/50 bg-error/10 px-4 py-3 text-sm text-error">
-          {error}
-        </div>
-      )}
-
-      {/* ---------------------------------------------------------------- */}
-      {/* Stage 1 — type picker                                            */}
-      {/* ---------------------------------------------------------------- */}
-      {stage === 1 && (
-        <div className="flex flex-col gap-6">
-          <div className="grid gap-3">
-            {WORKFLOW_TYPES.map((t) => {
-              const c = TYPE_CONFIG[t];
-              const Icon = c.icon;
-              const active = selectedType === t;
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setSelectedType(t)}
-                  className={cn(
-                    "grid gap-4 rounded-lg border bg-card p-6 sm:grid-cols-[44px_1fr_180px] text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                    active
-                      ? "border-accent bg-accent/[0.04]"
-                      : "border-border hover:border-muted",
-                  )}
-                  aria-pressed={active}
-                >
-                  <div className="flex items-start justify-between">
-                    <Icon
-                      className={cn(
-                        "h-6 w-6",
-                        active ? "text-accent" : "text-muted",
-                      )}
-                      strokeWidth={1.75}
-                    />
-                    {active && <Check className="h-4 w-4 text-accent" />}
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <span className="font-medium">{c.title}</span>
-                    <span className="text-sm leading-relaxed text-muted">
-                      {c.blurb}
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-1 border-t border-border pt-3 sm:border-t-0 sm:border-l sm:pl-5 sm:pt-0">
-                    <span className="text-xs font-medium text-muted">
-                      Required files
-                    </span>
-                    {c.files.map((f) => (
-                      <span
-                        key={f.fileType}
-                        className="flex items-center gap-1.5 text-xs text-foreground/80"
-                      >
-                        <FileText className="h-3 w-3 text-muted" />
-                        {f.label}
-                      </span>
-                    ))}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex justify-end">
-            <Button variant="accent" onClick={enterUploads} disabled={busy}>
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  Continue
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* ---------------------------------------------------------------- */}
-      {/* Stage 2 — uploads                                                */}
-      {/* ---------------------------------------------------------------- */}
-      {stage === 2 && workflowId && (
-        <div className="flex flex-col gap-6">
-          <p className="rounded-md border border-border bg-card px-4 py-3 text-sm leading-relaxed text-muted">
-            Use exports for the same entity, currency, and period. FinFlow
-            validates the file structure before processing; review source totals
-            before approving a result.
+        {error && (
+          <p role="alert" className="mb-6 text-[15px] font-semibold text-error">
+            {error}
           </p>
+        )}
 
-          <div className="grid gap-4">
-            {config.files.map((f) => (
-              <div key={f.fileType} className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium">{f.label}</span>
+        {/* Stage 1: which job to run */}
+        {stage === 1 && (
+          <>
+            <div className="divide-y divide-border border-y border-border">
+              {WORKFLOW_TYPES.map((t) => {
+                const active = selectedType === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setSelectedType(t)}
+                    className={cn(
+                      "grid w-full grid-cols-[22px_minmax(0,1fr)] gap-4 px-4 py-5 text-left transition-colors",
+                      active ? "bg-card-hover" : "hover:bg-card-hover",
+                    )}
+                    aria-pressed={active}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "mt-0.5 h-5 w-5 rounded-full border-2",
+                        active
+                          ? "border-accent bg-accent shadow-[inset_0_0_0_3px_var(--background)]"
+                          : "border-field",
+                      )}
+                    />
+                    <span>
+                      <span className="block text-[18px] font-semibold leading-6">
+                        {WORKFLOW_KIND[t].name}
+                      </span>
+                      <span className="mt-1 block text-[15px] leading-6 text-muted">
+                        {WORKFLOW_KIND[t].description}
+                      </span>
+                      <span className="mt-1 block text-[15px] leading-6">
+                        You need: {WORKFLOW_KIND[t].files}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-6 flex justify-end">
+              <Button variant="accent" onClick={enterUploads} disabled={busy}>
+                {busy ? "Setting up…" : "Continue to files"}
+              </Button>
+            </div>
+          </>
+        )}
+
+        {/* Stage 2: uploads */}
+        {stage === 2 && workflowId && (
+          <>
+            <p className="mb-7 max-w-[64ch] text-[16px] leading-6 text-muted">
+              Both files should cover the same entity, currency and period.
+              FinFlow checks the columns now. Compare the totals with your
+              source system before you approve the result.
+            </p>
+            <div className="grid gap-7">
+              {config.files.map((f) => (
                 <FileDropzone
+                  key={f.fileType}
                   fileType={f.fileType}
                   label={f.label}
                   workflowId={workflowId}
+                  initial={uploaded[f.fileType]}
                   onUploaded={(info?: UploadedInfo) =>
                     setUploaded((prev) => ({
                       ...prev,
@@ -300,142 +245,98 @@ export default function NewWorkflowPage() {
                     }))
                   }
                 />
-              </div>
-            ))}
-          </div>
-
-          <div className="flex justify-between">
-            <Button variant="ghost" onClick={() => setStage(1)} disabled={busy}>
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </Button>
-            <Button
-              variant="accent"
-              onClick={() => setStage(3)}
-              disabled={!allUploaded}
-            >
-              Continue
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* ---------------------------------------------------------------- */}
-      {/* Stage 3 — confirm & launch                                       */}
-      {/* ---------------------------------------------------------------- */}
-      {stage === 3 && workflowId && (
-        <div className="flex flex-col gap-6">
-          <Card className="flex flex-col divide-y divide-border">
-            <div className="flex items-center gap-3 p-4">
-              <config.icon className="h-5 w-5 text-accent" strokeWidth={1.75} />
-              <div className="flex flex-col">
-                <span className="font-medium">{config.title}</span>
-                <span className="text-xs text-muted">
-                  {config.files.length} files ready to process
-                </span>
-              </div>
+              ))}
             </div>
-            {config.files.map((f) => {
-              const info = uploaded[f.fileType];
-              return (
-                <div key={f.fileType} className="flex items-center gap-3 p-4">
-                  <Check className="h-4 w-4 shrink-0 text-accent" />
-                  <div className="flex min-w-0 flex-col">
-                    <span className="text-sm font-medium">{f.label}</span>
-                    <span className="truncate font-mono text-xs text-muted">
-                      {info?.filename ?? "uploaded"}
-                      {typeof info?.size === "number" && (
-                        <> · {(info.size / 1024).toFixed(1)} KB</>
-                      )}
-                      {info?.sha256 && <> · {info.sha256.slice(0, 12)}</>}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </Card>
-
-          {needsProvider && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-warning">
-              <span>No LLM provider configured for your organization.</span>
-              <Link
-                href="/settings/models"
-                className="font-medium underline underline-offset-4 hover:opacity-80"
+            <div className="mt-8 flex justify-between gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setStage(1)}
+                disabled={busy}
               >
-                Configure one in Settings → Models →
-              </Link>
+                Back
+              </Button>
+              <Button
+                variant="accent"
+                onClick={() => setStage(3)}
+                disabled={!allUploaded}
+              >
+                Check and run
+              </Button>
             </div>
-          )}
+          </>
+        )}
 
-          <div className="flex justify-between">
-            <Button variant="ghost" onClick={() => setStage(2)} disabled={busy}>
-              <ArrowLeft className="h-4 w-4" />
-              Back
-            </Button>
-            <Button variant="accent" onClick={launch} disabled={busy}>
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <>
-                  <ArrowRight className="h-4 w-4" />
-                  Run workflow
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-      )}
+        {/* Stage 3: confirm and launch */}
+        {stage === 3 && workflowId && (
+          <>
+            <dl className="divide-y divide-border border-y border-border">
+              {config.files.map((f) => {
+                const info = uploaded[f.fileType];
+                return (
+                  <div
+                    key={f.fileType}
+                    className="grid gap-x-6 gap-y-1 px-3 py-4 sm:grid-cols-[180px_minmax(0,1fr)]"
+                  >
+                    <dt className="text-[15px] text-muted">{f.label}</dt>
+                    <dd className="min-w-0">
+                      <span className="block font-semibold [overflow-wrap:anywhere]">
+                        {info?.filename ?? "Uploaded"}
+                      </span>
+                      <span className="figure text-[13px] text-muted">
+                        {typeof info?.sizeBytes === "number" && (
+                          <>{(info.sizeBytes / 1024).toFixed(1)} KB </>
+                        )}
+                        {info?.sha256 && <>SHA-256 {info.sha256.slice(0, 12)}</>}
+                      </span>
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+            <p className="mt-5 max-w-[64ch] text-[16px] leading-6 text-muted">
+              You can watch each step while it runs. The result waits for a
+              reviewer before it becomes a report.
+            </p>
+
+            {needsProvider && (
+              <p role="alert" className="mt-5 text-[15px] font-semibold text-error">
+                This workspace has no AI model connected, so the run cannot
+                start.{" "}
+                <Link href="/settings/models" className="text-link">
+                  Connect a model
+                </Link>
+              </p>
+            )}
+
+            <div className="mt-8 flex justify-between gap-3">
+              <Button
+                variant="outline"
+                onClick={() => setStage(2)}
+                disabled={busy}
+              >
+                Back
+              </Button>
+              <Button variant="accent" onClick={launch} disabled={busy}>
+                {busy ? "Starting…" : `Run ${kind.name.toLowerCase()}`}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Stage indicator — three labelled steps.                                     */
-/* -------------------------------------------------------------------------- */
-
 const STAGE_LABELS: Record<Stage, string> = {
-  1: "Choose type",
+  1: "Choose the job",
   2: "Upload files",
-  3: "Review & run",
+  3: "Check and run",
 };
 
 function StageIndicator({ stage }: { stage: Stage }) {
   return (
-    <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-      {([1, 2, 3] as Stage[]).map((s, i) => {
-        const done = s < stage;
-        const active = s === stage;
-        return (
-          <React.Fragment key={s}>
-            {i > 0 && <span className="h-px w-6 bg-border" />}
-            <span
-              className={cn(
-                "flex items-center gap-1.5",
-                active
-                  ? "text-foreground"
-                  : done
-                    ? "text-accent"
-                    : "text-muted",
-              )}
-            >
-              <span
-                className={cn(
-                  "flex h-5 w-5 items-center justify-center rounded-full border text-xs font-medium",
-                  active
-                    ? "border-accent text-accent"
-                    : done
-                      ? "border-accent bg-accent text-background"
-                      : "border-border text-muted",
-                )}
-              >
-                {done ? <Check className="h-3 w-3" /> : s}
-              </span>
-              {STAGE_LABELS[s]}
-            </span>
-          </React.Fragment>
-        );
-      })}
-    </div>
+    <p aria-live="polite" className="mb-7 mt-2 text-[16px] text-muted">
+      Step {stage} of 3: {STAGE_LABELS[stage]}
+    </p>
   );
 }

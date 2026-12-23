@@ -13,13 +13,6 @@
  */
 
 import * as React from "react";
-import {
-  UploadCloud,
-  FileText,
-  CheckCircle2,
-  Loader2,
-  XCircle,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { shortHash } from "@/lib/format";
 import type { FileType } from "@/lib/types";
@@ -36,6 +29,8 @@ interface FileDropzoneProps {
   fileType: FileType;
   label: string;
   workflowId: string;
+  /** What was uploaded before, so stepping back to this page does not look like it was lost. */
+  initial?: { filename?: string; sizeBytes?: number; sha256?: string };
   onUploaded: (result: FileDropzoneResult) => void;
 }
 
@@ -52,6 +47,7 @@ export default function FileDropzone({
   fileType,
   label,
   workflowId,
+  initial,
   onUploaded,
 }: FileDropzoneProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -62,7 +58,15 @@ export default function FileDropzone({
     filename: string;
     sizeBytes: number;
     sha256: string;
-  } | null>(null);
+  } | null>(
+    initial?.filename && initial.sha256 && initial.sizeBytes !== undefined
+      ? {
+          filename: initial.filename,
+          sizeBytes: initial.sizeBytes,
+          sha256: initial.sha256,
+        }
+      : null,
+  );
 
   async function upload(file: File) {
     if (uploading) return;
@@ -121,9 +125,9 @@ export default function FileDropzone({
 
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between">
-        <span className="text-sm font-medium text-foreground">{label}</span>
-        <span className="text-xs text-muted">CSV or Excel · up to 10 MB</span>
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+        <span className="text-[17px] font-semibold">{label}</span>
+        <span className="text-[13px] text-muted">CSV or Excel, up to 10 MB</span>
       </div>
 
       <div
@@ -145,11 +149,11 @@ export default function FileDropzone({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-card px-4 py-5 text-center transition-colors",
-          clickable && "cursor-pointer hover:border-muted",
-          dragging && "border-accent bg-accent/5",
-          uploaded && "border-accent/50 bg-accent/5",
-          error && "border-error/60",
+          "flex min-h-24 w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-field px-4 py-5 text-center text-[15px] transition-colors",
+          clickable && "cursor-pointer hover:bg-card-hover",
+          uploaded && "border-solid border-accent",
+          dragging && "border-accent bg-card-hover",
+          error && "border-error",
         )}
       >
         <input
@@ -164,41 +168,30 @@ export default function FileDropzone({
         />
 
         {uploading ? (
-          <>
-            <Loader2 className="h-5 w-5 animate-spin text-running" />
-            <span className="text-xs text-muted">Uploading…</span>
-          </>
+          <span>Uploading…</span>
         ) : uploaded ? (
           <>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-accent" />
-              <FileText className="h-4 w-4 text-muted" />
-              <span className="max-w-[16rem] truncate text-sm text-foreground">
-                {uploaded.filename}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-3 font-mono text-xs text-muted">
-              <span>{formatBytes(uploaded.sizeBytes)}</span>
-              <span>sha256:{shortHash(uploaded.sha256)}</span>
-            </div>
-            <span className="text-xs text-muted">Click to replace</span>
+            <span className="font-semibold [overflow-wrap:anywhere]">
+              {uploaded.filename}
+            </span>
+            <span className="figure text-[13px] text-muted">
+              {formatBytes(uploaded.sizeBytes)} SHA-256{" "}
+              {shortHash(uploaded.sha256)}
+            </span>
+            <span className="text-muted">Uploaded. Select to replace it.</span>
           </>
         ) : (
           <>
-            <UploadCloud className="h-5 w-5 text-muted" />
-            <span className="text-sm text-foreground">
-              Drop file or click to browse
+            <span className="font-semibold text-accent underline underline-offset-4">
+              Choose a file
             </span>
-            <span className="font-mono text-xs text-muted">
-              .csv · .xlsx · .xls
-            </span>
+            <span className="text-muted">or drop it here</span>
           </>
         )}
       </div>
 
       {error && (
-        <p className="mt-1.5 flex items-center gap-1 font-mono text-xs text-error">
-          <XCircle className="h-3.5 w-3.5" />
+        <p role="alert" className="mt-2 text-[15px] text-error">
           {error}
         </p>
       )}
