@@ -1,17 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import {
-  ChevronDown,
-  ChevronRight,
-  FileText,
-  CheckCircle2,
-  AlertTriangle,
-} from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatCents, formatPercent } from "@/lib/format";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -48,72 +40,42 @@ function completedOutput(steps: StepRow[], stepNumber: number): unknown | null {
   return s?.output ?? null;
 }
 
-function num(className?: string) {
-  return cn("font-mono tabular-nums", className);
-}
-
 /* -------------------------------------------------------------------------- */
-/* Flag chips                                                                   */
+/* Flags                                                                        */
 /* -------------------------------------------------------------------------- */
 
 const RECON_FLAG_LABELS: Record<ExceptionCategory, string> = {
-  timing_difference: "Timing",
-  amount_mismatch: "Amount mismatch",
-  missing_from_erp: "Missing from ERP",
-  missing_from_bank: "Missing from bank",
+  timing_difference: "Date differs",
+  amount_mismatch: "Amount differs",
+  missing_from_erp: "Not in ERP",
+  missing_from_bank: "Not on bank statement",
   duplicate: "Duplicate",
 };
 
-const RECON_FLAG_VARIANTS: Record<
-  ExceptionCategory,
-  "warning" | "error" | "muted"
-> = {
-  timing_difference: "warning",
-  amount_mismatch: "error",
-  missing_from_erp: "error",
-  missing_from_bank: "error",
-  duplicate: "warning",
-};
-
 const AP_FLAG_LABELS: Record<ApFlagCategory, string> = {
-  no_matching_po: "No matching PO",
-  amount_variance: "Amount variance",
+  no_matching_po: "No purchase order",
+  amount_variance: "Amount differs",
   duplicate_invoice: "Duplicate invoice",
   past_due: "Past due",
   unapproved_po: "PO not approved",
-  non_positive_amount: "Non-positive amount",
-  low_confidence_match: "Match needs review",
+  non_positive_amount: "Zero or negative amount",
+  low_confidence_match: "Uncertain match",
 };
-
-const AP_FLAG_VARIANTS: Record<ApFlagCategory, "warning" | "error"> = {
-  no_matching_po: "error",
-  amount_variance: "warning",
-  duplicate_invoice: "error",
-  past_due: "warning",
-  unapproved_po: "error",
-  non_positive_amount: "error",
-  low_confidence_match: "warning",
-};
-
-function ReconFlagChip({ category }: { category: ExceptionCategory }) {
-  return (
-    <Badge variant={RECON_FLAG_VARIANTS[category]}>
-      {RECON_FLAG_LABELS[category]}
-    </Badge>
-  );
-}
-
-function ApFlagChip({ category }: { category: ApFlagCategory }) {
-  return (
-    <Badge variant={AP_FLAG_VARIANTS[category]}>
-      {AP_FLAG_LABELS[category]}
-    </Badge>
-  );
-}
 
 /* -------------------------------------------------------------------------- */
 /* Section shell + collapsible                                                 */
 /* -------------------------------------------------------------------------- */
+
+function Heading({ title, count }: { title: string; count?: number }) {
+  return (
+    <>
+      {title}
+      {count !== undefined && (
+        <span className="ml-2 font-normal text-muted">{count}</span>
+      )}
+    </>
+  );
+}
 
 function Section({
   title,
@@ -125,12 +87,11 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 border-t border-border pt-4">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">{title}</h3>
-        {count !== undefined && <Badge variant="muted">{count}</Badge>}
-      </div>
-      <div className="min-w-0">{children}</div>
+    <section className="min-w-0">
+      <h3 className="mb-2 text-[17px] font-semibold">
+        <Heading title={title} count={count} />
+      </h3>
+      {children}
     </section>
   );
 }
@@ -149,33 +110,30 @@ function CollapsibleSection({
   const [open, setOpen] = useState(defaultOpen);
   const contentId = useId();
   return (
-    <section className="min-w-0 border-t border-border">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={contentId}
-        onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 w-full items-center justify-between gap-3 py-3 text-left"
-      >
-        <span className="flex items-center gap-2">
-          {open ? (
-            <ChevronDown
-              aria-hidden="true"
-              className="h-4 w-4 shrink-0 text-muted"
-            />
-          ) : (
-            <ChevronRight
-              aria-hidden="true"
-              className="h-4 w-4 shrink-0 text-muted"
-            />
-          )}
-          <span className="text-sm font-medium">{title}</span>
-        </span>
-        {count !== undefined && <Badge variant="muted">{count}</Badge>}
-      </button>
+    <section className="min-w-0">
+      <h3 className="text-[17px] font-semibold">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={contentId}
+          onClick={() => setOpen((value) => !value)}
+          className="flex min-h-11 w-full items-center gap-2 text-left hover:text-accent"
+        >
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              "no-print h-4 w-4 shrink-0 text-muted transition-transform",
+              open && "rotate-90",
+            )}
+          />
+          <span>
+            <Heading title={title} count={count} />
+          </span>
+        </button>
+      </h3>
       <div
         id={contentId}
-        className={cn("min-w-0 print:block", !open && "hidden")}
+        className={cn("min-w-0 pt-1 print:block", !open && "hidden")}
       >
         {children}
       </div>
@@ -186,7 +144,7 @@ function CollapsibleSection({
 function EmptyRow({ span, label }: { span: number; label: string }) {
   return (
     <TableRow>
-      <TableCell colSpan={span} className="py-4 text-center text-sm text-muted">
+      <TableCell colSpan={span} className="text-muted">
         {label}
       </TableCell>
     </TableRow>
@@ -194,44 +152,42 @@ function EmptyRow({ span, label }: { span: number; label: string }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Stat row                                                                     */
+/* Totals tape                                                                 */
 /* -------------------------------------------------------------------------- */
 
-function Stat({
-  label,
-  value,
-  tone,
-}: {
+interface TapeLine {
   label: string;
   value: string;
-  tone?: "accent" | "warning" | "error";
-}) {
+  total?: boolean;
+  bad?: boolean;
+}
+
+/** Totals in the order they are worked out, ending on the one that matters. */
+function Tape({ label, lines }: { label: string; lines: TapeLine[] }) {
   return (
-    <div className="min-w-0 flex-1 basis-36 py-3">
-      <div className="text-sm text-muted">{label}</div>
-      <div
-        className={cn(
-          num("mt-2 break-all text-lg font-medium"),
-          tone === "accent" && "text-accent",
-          tone === "warning" && "text-warning",
-          tone === "error" && "text-error",
-        )}
-      >
-        {value}
-      </div>
-    </div>
+    <dl className="tape" aria-label={label}>
+      {lines.map((l) => (
+        <div
+          key={l.label}
+          className={cn(l.total && "total", l.bad && "text-error")}
+        >
+          <dt>{l.label}</dt>
+          <dd>{l.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* Reconciliation — insight findings                                           */
+/* Reconciliation: findings                                                     */
 /* -------------------------------------------------------------------------- */
 
 interface ReconFinding {
   key: string;
   category: ExceptionCategory;
-  tone: "error" | "warning";
-  headline: string;
+  id: string;
+  description: string;
   amountCents: number;
   explanation: string;
   recommendation: string;
@@ -245,15 +201,12 @@ interface ReconFinding {
  */
 function buildReconFindings(summary: ReconReportSummary): ReconFinding[] {
   const findings: ReconFinding[] = [];
-  const toneOf = (c: ExceptionCategory): "error" | "warning" =>
-    RECON_FLAG_VARIANTS[c] === "error" ? "error" : "warning";
-
   for (const t of summary.unmatchedErp) {
     findings.push({
       key: `erp-${t.id}`,
       category: t.flag.category,
-      tone: toneOf(t.flag.category),
-      headline: `${t.id} · ${t.description}`,
+      id: t.id,
+      description: t.description,
       amountCents: t.amountCents,
       explanation: t.flag.explanation,
       recommendation: t.flag.recommendation,
@@ -263,8 +216,8 @@ function buildReconFindings(summary: ReconReportSummary): ReconFinding[] {
     findings.push({
       key: `bank-${t.id}`,
       category: t.flag.category,
-      tone: toneOf(t.flag.category),
-      headline: `${t.id} · ${t.description}`,
+      id: t.id,
+      description: t.description,
       amountCents: t.amountCents,
       explanation: t.flag.explanation,
       recommendation: t.flag.recommendation,
@@ -274,10 +227,10 @@ function buildReconFindings(summary: ReconReportSummary): ReconFinding[] {
     findings.push({
       key: `dup-${d.id}`,
       category: "duplicate",
-      tone: "warning",
-      headline: `${d.id} · ${d.description}`,
+      id: d.id,
+      description: d.description,
       amountCents: d.amountCents,
-      explanation: `Duplicate of ${d.duplicateOf} — same amount, date and description.`,
+      explanation: `Same amount, date and description as ${d.duplicateOf}.`,
       recommendation: "Remove the duplicate entry before period close.",
     });
   }
@@ -287,62 +240,85 @@ function buildReconFindings(summary: ReconReportSummary): ReconFinding[] {
   );
 }
 
-function ReconStatusCallout({ summary }: { summary: ReconReportSummary }) {
-  const clean = summary.status === "CLEAN";
-  const exceptions =
-    summary.unmatchedErp.length +
-    summary.unmatchedBank.length +
-    summary.duplicates.length;
+function FindingsTable({ findings }: { findings: ReconFinding[] }) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-2 rounded-lg border px-4 py-3 text-sm",
-        clean
-          ? "border-accent/40 bg-accent/10 text-accent"
-          : "border-warning/40 bg-warning/10 text-warning",
-      )}
-    >
-      {clean ? (
-        <>
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>Reconciliation is clean — every transaction matched.</span>
-        </>
-      ) : (
-        <>
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>
-            {exceptions} exception{exceptions === 1 ? "" : "s"} need review ·
-            net difference{" "}
-            <span className={num("font-semibold")}>
-              {formatCents(summary.netDifferenceCents)}
-            </span>
-          </span>
-        </>
-      )}
-    </div>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>What does not agree</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {findings.map((f) => (
+          <TableRow key={f.key}>
+            <TableCell>
+              <p className="text-[15px] font-semibold">{f.description}</p>
+              <p className="mt-0.5 text-[13px] text-muted">
+                <span className="figure">{f.id}</span>,{" "}
+                {RECON_FLAG_LABELS[f.category].toLowerCase().replace("erp", "ERP")}
+              </p>
+              <p className="mt-2 max-w-[68ch] leading-6">
+                {f.explanation} {f.recommendation}
+              </p>
+            </TableCell>
+            <TableCell className="num font-semibold">
+              {formatCents(f.amountCents)}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }
 
-function FindingCard({ f }: { f: ReconFinding }) {
+interface TxnRow {
+  id: string;
+  date: string;
+  description: string;
+  amountCents: number;
+  /** Last column: why it is listed, or what it repeats. */
+  note: string;
+}
+
+function TxnTable({
+  rows,
+  noteLabel,
+  noteIsRef = false,
+}: {
+  rows: TxnRow[];
+  noteLabel: string;
+  noteIsRef?: boolean;
+}) {
   return (
-    <div className="min-w-0 border-b border-border py-4">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <ReconFlagChip category={f.category} />
-          <span className="break-words text-sm font-medium">{f.headline}</span>
-        </div>
-        <span className={num("shrink-0 text-sm font-semibold")}>
-          {formatCents(f.amountCents)}
-        </span>
-      </div>
-      <p className="mt-1.5 max-w-[72ch] text-sm leading-relaxed text-foreground">
-        {f.explanation}
-      </p>
-      <p className="mt-1 max-w-[72ch] text-sm leading-relaxed">
-        <span className="font-medium text-accent">Recommended: </span>
-        <span className="text-foreground">{f.recommendation}</span>
-      </p>
-    </div>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>ID</TableHead>
+          <TableHead>Date</TableHead>
+          <TableHead>Description</TableHead>
+          <TableHead>{noteLabel}</TableHead>
+          <TableHead className="text-right">Amount</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.length === 0 ? (
+          <EmptyRow span={5} label="None" />
+        ) : (
+          rows.map((t) => (
+            <TableRow key={t.id}>
+              <TableCell className="ref">{t.id}</TableCell>
+              <TableCell className="ref">{t.date}</TableCell>
+              <TableCell className="min-w-44">{t.description}</TableCell>
+              <TableCell className={noteIsRef ? "ref" : undefined}>
+                {t.note}
+              </TableCell>
+              <TableCell className="num">{formatCents(t.amountCents)}</TableCell>
+            </TableRow>
+          ))
+        )}
+      </TableBody>
+    </Table>
   );
 }
 
@@ -364,50 +340,84 @@ function ReconciliationOutput({ steps }: { steps: StepRow[] }) {
   const matchedPairs = summary?.matchedPairs ?? match?.matchedPairs ?? [];
   const duplicates = summary?.duplicates ?? match?.duplicates ?? [];
   const findings = summary ? buildReconFindings(summary) : [];
+  const duplicateCents = duplicates.reduce((n, d) => n + d.amountCents, 0);
+  const flagNote = (source: ExceptionSource, id: string) => {
+    const flag = flagFor(source, id);
+    return flag ? RECON_FLAG_LABELS[flag.category] : "Not yet explained";
+  };
+  const unmatchedErp: TxnRow[] = summary
+    ? summary.unmatchedErp.map((t) => ({
+        ...t,
+        note: RECON_FLAG_LABELS[t.flag.category],
+      }))
+    : (match?.unmatchedErp ?? []).map((t) => ({
+        ...t,
+        note: flagNote("erp", t.id),
+      }));
+  const unmatchedBank: TxnRow[] = summary
+    ? summary.unmatchedBank.map((t) => ({
+        ...t,
+        note: RECON_FLAG_LABELS[t.flag.category],
+      }))
+    : (match?.unmatchedBank ?? []).map((t) => ({
+        ...t,
+        note: flagNote("bank", t.id),
+      }));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       {summary && (
         <>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 border-y border-border">
-            <Stat
-              label="ERP total"
-              value={formatCents(summary.totals.erpAmountCents)}
-            />
-            <Stat
-              label="Bank total"
-              value={formatCents(summary.totals.bankAmountCents)}
-            />
-            <Stat
-              label="Matched"
-              value={formatCents(summary.matched.amountCents)}
-              tone="accent"
-            />
-            <Stat
-              label="Net difference"
-              value={formatCents(summary.netDifferenceCents)}
-              tone={summary.netDifferenceCents === 0 ? "accent" : "error"}
-            />
-          </div>
-
-          <ReconStatusCallout summary={summary} />
+          <Tape
+            label="Reconciliation totals"
+            lines={[
+              {
+                label: "ERP total",
+                value: formatCents(summary.totals.erpAmountCents),
+              },
+              {
+                label: "Bank total",
+                value: formatCents(summary.totals.bankAmountCents),
+              },
+              ...(duplicates.length
+                ? [
+                    {
+                      label:
+                        duplicates.length === 1
+                          ? "Less duplicate"
+                          : `Less ${duplicates.length} duplicates`,
+                      value: formatCents(-duplicateCents),
+                    },
+                  ]
+                : []),
+              {
+                label: "Difference",
+                value: formatCents(summary.netDifferenceCents),
+                total: true,
+                bad: summary.netDifferenceCents !== 0,
+              },
+            ]}
+          />
+          <p className="max-w-[64ch] text-[17px] leading-7">
+            {matchedPairs.length} pairs matched, worth{" "}
+            <span className="figure">
+              {formatCents(summary.matched.amountCents)}
+            </span>
+            .{" "}
+            {summary.status === "CLEAN"
+              ? "Every transaction agrees."
+              : `${findings.length} ${findings.length === 1 ? "item does" : "items do"} not agree and ${findings.length === 1 ? "needs" : "need"} a look.`}
+          </p>
 
           {findings.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold">Priority exceptions</h3>
-                <Badge variant="muted">{findings.length}</Badge>
-                <span className="text-sm text-muted">most material first</span>
-              </div>
-              {findings.map((f) => (
-                <FindingCard key={f.key} f={f} />
-              ))}
-            </div>
+            <Section title="To check, largest first" count={findings.length}>
+              <FindingsTable findings={findings} />
+            </Section>
           )}
 
           {summary.narrative && (
-            <CollapsibleSection title="Analyst narrative">
-              <p className="p-3 text-sm leading-relaxed text-foreground">
+            <CollapsibleSection title="Written summary">
+              <p className="max-w-[68ch] text-[16px] leading-7">
                 {summary.narrative}
               </p>
             </CollapsibleSection>
@@ -415,209 +425,64 @@ function ReconciliationOutput({ steps }: { steps: StepRow[] }) {
         </>
       )}
 
-      {/* Matched — collapsed by default */}
-      <CollapsibleSection title="Matched" count={matchedPairs.length}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>ERP</TableHead>
-              <TableHead>Bank</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Confidence</TableHead>
-              <TableHead>Reason</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {matchedPairs.length === 0 ? (
-              <EmptyRow span={5} label="No matched pairs" />
-            ) : (
-              matchedPairs.map((p) => (
-                <TableRow key={`${p.erpId}-${p.bankId}`}>
-                  <TableCell className={num()}>{p.erpId}</TableCell>
-                  <TableCell className={num()}>{p.bankId}</TableCell>
-                  <TableCell className={num("text-right")}>
-                    {formatCents(p.amountCents)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="muted">{p.confidence}</Badge>
-                  </TableCell>
-                  <TableCell className="max-w-[200px] text-sm text-muted">
-                    {p.matchReason}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </CollapsibleSection>
-
-      {/* Unmatched ERP */}
-      <Section
-        title="Unmatched ERP"
-        count={
-          summary
-            ? summary.unmatchedErp.length
-            : (match?.unmatchedErp.length ?? 0)
-        }
-      >
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>ID</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Flag</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {(summary?.unmatchedErp ?? match?.unmatchedErp ?? []).length ===
-            0 ? (
-              <EmptyRow span={5} label="None" />
-            ) : summary ? (
-              summary.unmatchedErp.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell className={num()}>{t.id}</TableCell>
-                  <TableCell className={num()}>{t.date}</TableCell>
-                  <TableCell className="min-w-36 max-w-72 whitespace-normal text-sm">
-                    {t.description}
-                  </TableCell>
-                  <TableCell className={num("text-right")}>
-                    {formatCents(t.amountCents)}
-                  </TableCell>
-                  <TableCell>
-                    <ReconFlagChip category={t.flag.category} />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              match!.unmatchedErp.map((t) => {
-                const f = flagFor("erp", t.id);
-                return (
-                  <TableRow key={t.id}>
-                    <TableCell className={num()}>{t.id}</TableCell>
-                    <TableCell className={num()}>{t.date}</TableCell>
-                    <TableCell className="min-w-36 max-w-72 whitespace-normal text-sm">
-                      {t.description}
-                    </TableCell>
-                    <TableCell className={num("text-right")}>
-                      {formatCents(t.amountCents)}
-                    </TableCell>
-                    <TableCell>
-                      {f ? (
-                        <ReconFlagChip category={f.category} />
-                      ) : (
-                        <span className="text-sm text-muted">—</span>
-                      )}
+      <div className="flex flex-col gap-3">
+        <CollapsibleSection title="Matched" count={matchedPairs.length}>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>ERP</TableHead>
+                <TableHead>Bank</TableHead>
+                <TableHead>Why they match</TableHead>
+                <TableHead>Confidence</TableHead>
+                <TableHead className="text-right">Amount</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {matchedPairs.length === 0 ? (
+                <EmptyRow span={5} label="No matched pairs" />
+              ) : (
+                matchedPairs.map((p) => (
+                  <TableRow key={`${p.erpId}-${p.bankId}`}>
+                    <TableCell className="ref">{p.erpId}</TableCell>
+                    <TableCell className="ref">{p.bankId}</TableCell>
+                    <TableCell className="min-w-44">{p.matchReason}</TableCell>
+                    <TableCell className="capitalize">{p.confidence}</TableCell>
+                    <TableCell className="num">
+                      {formatCents(p.amountCents)}
                     </TableCell>
                   </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </Section>
-
-      {/* Unmatched Bank */}
-      <Section
-        title="Unmatched bank"
-        count={
-          summary
-            ? summary.unmatchedBank.length
-            : (match?.unmatchedBank.length ?? 0)
-        }
-      >
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>ID</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Flag</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {(summary?.unmatchedBank ?? match?.unmatchedBank ?? []).length ===
-            0 ? (
-              <EmptyRow span={5} label="None" />
-            ) : summary ? (
-              summary.unmatchedBank.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell className={num()}>{t.id}</TableCell>
-                  <TableCell className={num()}>{t.date}</TableCell>
-                  <TableCell className="min-w-36 max-w-72 whitespace-normal text-sm">
-                    {t.description}
-                  </TableCell>
-                  <TableCell className={num("text-right")}>
-                    {formatCents(t.amountCents)}
-                  </TableCell>
-                  <TableCell>
-                    <ReconFlagChip category={t.flag.category} />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : (
-              match!.unmatchedBank.map((t) => {
-                const f = flagFor("bank", t.id);
-                return (
-                  <TableRow key={t.id}>
-                    <TableCell className={num()}>{t.id}</TableCell>
-                    <TableCell className={num()}>{t.date}</TableCell>
-                    <TableCell className="min-w-36 max-w-72 whitespace-normal text-sm">
-                      {t.description}
-                    </TableCell>
-                    <TableCell className={num("text-right")}>
-                      {formatCents(t.amountCents)}
-                    </TableCell>
-                    <TableCell>
-                      {f ? (
-                        <ReconFlagChip category={f.category} />
-                      ) : (
-                        <span className="text-sm text-muted">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </Section>
-
-      {/* Duplicates */}
-      <Section title="Duplicates" count={duplicates.length}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>ID</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Description</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Duplicate of</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {duplicates.length === 0 ? (
-              <EmptyRow span={5} label="None" />
-            ) : (
-              duplicates.map((t) => (
-                <TableRow key={t.id}>
-                  <TableCell className={num()}>{t.id}</TableCell>
-                  <TableCell className={num()}>{t.date}</TableCell>
-                  <TableCell className="min-w-36 max-w-72 whitespace-normal text-sm">
-                    {t.description}
-                  </TableCell>
-                  <TableCell className={num("text-right")}>
-                    {formatCents(t.amountCents)}
-                  </TableCell>
-                  <TableCell className={num()}>{t.duplicateOf}</TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Section>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CollapsibleSection>
+        {/* Once the findings are written up above, these tables are reference. */}
+        <CollapsibleSection
+          title="In the ERP, not matched to the bank"
+          count={unmatchedErp.length}
+          defaultOpen={!summary}
+        >
+          <TxnTable rows={unmatchedErp} noteLabel="Reason" />
+        </CollapsibleSection>
+        <CollapsibleSection
+          title="On the bank statement, not matched to the ERP"
+          count={unmatchedBank.length}
+          defaultOpen={!summary}
+        >
+          <TxnTable rows={unmatchedBank} noteLabel="Reason" />
+        </CollapsibleSection>
+        <CollapsibleSection
+          title="Duplicates on the bank statement"
+          count={duplicates.length}
+          defaultOpen={!summary}
+        >
+          <TxnTable
+            rows={duplicates.map((t) => ({ ...t, note: t.duplicateOf }))}
+            noteLabel="Repeats"
+            noteIsRef
+          />
+        </CollapsibleSection>
+      </div>
     </div>
   );
 }
@@ -631,83 +496,43 @@ function ApMatchingOutput({ steps }: { steps: StepRow[] }) {
   if (!queue) return null;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-x-6 gap-y-2 border-y border-border">
-        <Stat
-          label="Authorized invoices"
-          value={`${queue.stats.autoApproveCount}`}
-          tone="accent"
-        />
-        <Stat
-          label="Authorized total"
-          value={formatCents(queue.stats.autoApproveAmountCents)}
-        />
-        <Stat
-          label="Hold for review"
-          value={`${queue.stats.holdCount}`}
-          tone="warning"
-        />
-        <Stat
-          label="Hold total"
-          value={formatCents(queue.stats.holdAmountCents)}
-        />
-      </div>
+    <div className="flex flex-col gap-8">
+      <Tape
+        label="Invoice totals"
+        lines={[
+          {
+            label: `${queue.stats.autoApproveCount} authorized`,
+            value: formatCents(queue.stats.autoApproveAmountCents),
+          },
+          {
+            label: `${queue.stats.holdCount} held`,
+            value: formatCents(queue.stats.holdAmountCents),
+          },
+          {
+            label: `${queue.stats.autoApproveCount + queue.stats.holdCount} invoices`,
+            value: formatCents(
+              queue.stats.autoApproveAmountCents + queue.stats.holdAmountCents,
+            ),
+            total: true,
+          },
+        ]}
+      />
 
       {queue.narrative && (
-        <p className="break-words text-sm leading-7">{queue.narrative}</p>
+        <p className="max-w-[68ch] break-words text-[17px] leading-7">
+          {queue.narrative}
+        </p>
       )}
 
-      <Section title="Authorized invoices" count={queue.autoApprove.length}>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Invoice</TableHead>
-              <TableHead>PO</TableHead>
-              <TableHead>Vendor</TableHead>
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead>Action</TableHead>
-              <TableHead>Authorized</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {queue.autoApprove.length === 0 ? (
-              <EmptyRow span={6} label="None" />
-            ) : (
-              queue.autoApprove.map((item) => (
-                <TableRow key={item.invoiceId}>
-                  <TableCell className={num()}>{item.invoiceId}</TableCell>
-                  <TableCell className={num()}>{item.poId}</TableCell>
-                  <TableCell className="text-sm">{item.vendor}</TableCell>
-                  <TableCell className={num("text-right")}>
-                    {formatCents(item.amountCents)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="accent">approve</Badge>
-                  </TableCell>
-                  {/* How the payment was authorized (Plan 3, D-A3). */}
-                  <TableCell className="text-sm text-muted">
-                    {item.authorization?.source === "standing_rule"
-                      ? "standing rule"
-                      : item.authorization?.source === "human"
-                        ? "reviewer"
-                        : "—"}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </Section>
-
-      <Section title="Hold for review" count={queue.holdForReview.length}>
+      <Section title="Held" count={queue.holdForReview.length}>
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Invoice</TableHead>
               <TableHead>Vendor</TableHead>
               <TableHead className="text-right">Amount</TableHead>
-              <TableHead>PO</TableHead>
-              <TableHead>Flags</TableHead>
+              <TableHead>Purchase order</TableHead>
+              <TableHead>Why it is held</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -716,38 +541,75 @@ function ApMatchingOutput({ steps }: { steps: StepRow[] }) {
             ) : (
               queue.holdForReview.map((item) => (
                 <TableRow key={item.invoice.id}>
-                  <TableCell className={num()}>
+                  <TableCell className="ref">
                     {item.invoice.invoiceNumber}
                   </TableCell>
-                  <TableCell className="text-sm">
+                  <TableCell className="min-w-28">
                     {item.invoice.vendorName}
                   </TableCell>
-                  <TableCell className={num("text-right")}>
+                  <TableCell className="num">
                     {formatCents(item.invoice.amountCents)}
                   </TableCell>
-                  <TableCell className={num()}>{item.poId ?? "—"}</TableCell>
+                  <TableCell className={item.poId ? "ref" : "text-muted"}>
+                    {item.poId ?? "None"}
+                  </TableCell>
+                  <TableCell className="min-w-40">
+                    {item.flags.length > 0 ? (
+                      item.flags
+                        .map((f: ApFlag) => AP_FLAG_LABELS[f.category])
+                        .join(", ")
+                    ) : item.authorization ? (
+                      // Held by an authorization decision, not a data flag (D-A5).
+                      <span title={item.authorization.reason ?? undefined}>
+                        {item.authorization.status === "denied"
+                          ? "Not allowed by your approval controls"
+                          : item.authorization.status === "rejected"
+                            ? "Rejected by a reviewer"
+                            : "Not authorized"}
+                      </span>
+                    ) : (
+                      <span className="text-muted">Not recorded</span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Section>
+
+      <Section title="Authorized" count={queue.autoApprove.length}>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Invoice</TableHead>
+              <TableHead>Vendor</TableHead>
+              <TableHead className="text-right">Amount</TableHead>
+              <TableHead>Purchase order</TableHead>
+              <TableHead>Authorized by</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {queue.autoApprove.length === 0 ? (
+              <EmptyRow span={5} label="None" />
+            ) : (
+              queue.autoApprove.map((item) => (
+                <TableRow key={item.invoiceId}>
+                  <TableCell className="ref">{item.invoiceId}</TableCell>
+                  <TableCell className="min-w-28">{item.vendor}</TableCell>
+                  <TableCell className="num">
+                    {formatCents(item.amountCents)}
+                  </TableCell>
+                  <TableCell className="ref">{item.poId}</TableCell>
+                  {/* How the payment was authorized (Plan 3, D-A3). */}
                   <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      {item.flags.length > 0 ? (
-                        item.flags.map((f: ApFlag, i) => (
-                          <ApFlagChip key={i} category={f.category} />
-                        ))
-                      ) : item.authorization ? (
-                        // Held by an authorization decision, not a data flag (D-A5).
-                        <Badge
-                          variant="error"
-                          title={item.authorization.reason ?? undefined}
-                        >
-                          {item.authorization.status === "denied"
-                            ? "denied by policy"
-                            : item.authorization.status === "rejected"
-                              ? "rejected"
-                              : "not authorized"}
-                        </Badge>
-                      ) : (
-                        <span className="text-sm text-muted">—</span>
-                      )}
-                    </div>
+                    {item.authorization?.source === "standing_rule" ? (
+                      "Standing rule"
+                    ) : item.authorization?.source === "human" ? (
+                      "Reviewer"
+                    ) : (
+                      <span className="text-muted">Not recorded</span>
+                    )}
                   </TableCell>
                 </TableRow>
               ))
@@ -760,24 +622,30 @@ function ApMatchingOutput({ steps }: { steps: StepRow[] }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* FP&A Commentary                                                             */
+/* Variance analysis                                                             */
 /* -------------------------------------------------------------------------- */
 
 function VarianceRow({ line }: { line: FpaLine }) {
   return (
     <TableRow>
-      <TableCell className="text-sm">{line.department}</TableCell>
-      <TableCell className="text-sm">{line.category}</TableCell>
-      <TableCell className={num("text-right")}>
+      <TableCell className="min-w-52">
+        <span className="text-[15px] font-semibold">
+          {line.department}, {line.category}
+        </span>
+        {line.commentary && (
+          <p className="mt-1 max-w-[52ch] leading-6">{line.commentary}</p>
+        )}
+      </TableCell>
+      <TableCell className="num">
         {formatCents(line.budgetedAmountCents)}
       </TableCell>
-      <TableCell className={num("text-right")}>
+      <TableCell className="num">
         {formatCents(line.actualAmountCents)}
       </TableCell>
-      <TableCell className={num("text-right")}>
+      <TableCell className="num">
         {formatCents(line.varianceCents)}
       </TableCell>
-      <TableCell className={num("text-right")}>
+      <TableCell className="num">
         {formatPercent(line.variancePct)}
       </TableCell>
     </TableRow>
@@ -797,32 +665,52 @@ function FpaOutputView({ steps }: { steps: StepRow[] }) {
 
   const top10 = (materialVariances ?? []).slice(0, 10);
 
+  const total = (key: "budgetedAmountCents" | "actualAmountCents") =>
+    (full?.variances ?? []).reduce((n, line) => n + line[key], 0);
+  const budget = total("budgetedAmountCents");
+  const actual = total("actualAmountCents");
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
+      {full && full.variances.length > 0 && (
+        <Tape
+          label="Budget and actual totals"
+          lines={[
+            { label: "Actual", value: formatCents(actual) },
+            { label: "Budget", value: formatCents(budget) },
+            {
+              label:
+                actual === budget
+                  ? "Difference"
+                  : actual > budget
+                    ? "Over budget"
+                    : "Under budget",
+              value: formatCents(Math.abs(actual - budget)),
+              total: true,
+            },
+          ]}
+        />
+      )}
       {full?.executiveSummary && (
-        <section className="min-w-0 pb-4">
-          <h3 className="mb-3 font-medium">Executive summary</h3>
-          <p className="break-words text-sm leading-7">
-            {full.executiveSummary}
-          </p>
-        </section>
+        <p className="max-w-[68ch] break-words text-[17px] leading-7">
+          {full.executiveSummary}
+        </p>
       )}
 
-      <Section title="Material variances (top 10)" count={top10.length}>
+      <Section title="Largest variances" count={top10.length}>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Department</TableHead>
-              <TableHead>Category</TableHead>
+              <TableHead>Line</TableHead>
               <TableHead className="text-right">Budget</TableHead>
               <TableHead className="text-right">Actual</TableHead>
               <TableHead className="text-right">Variance</TableHead>
-              <TableHead className="text-right">%</TableHead>
+              <TableHead className="text-right">Percent</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {top10.length === 0 ? (
-              <EmptyRow span={6} label="No material variances" />
+              <EmptyRow span={5} label="No material variances" />
             ) : (
               top10.map((line) => <VarianceRow key={line.id} line={line} />)
             )}
@@ -831,20 +719,15 @@ function FpaOutputView({ steps }: { steps: StepRow[] }) {
       </Section>
 
       {full && full.departmentSummaries.length > 0 && (
-        <Section
-          title="Department summaries"
-          count={full.departmentSummaries.length}
-        >
-          <div className="flex flex-col divide-y divide-border">
+        <Section title="By department">
+          <dl className="max-w-[72ch] divide-y divide-border border-t-2 border-foreground">
             {full.departmentSummaries.map((d) => (
-              <div key={d.department} className="p-3">
-                <div className="text-sm font-semibold">{d.department}</div>
-                <p className="mt-1 text-sm leading-relaxed text-foreground">
-                  {d.summary}
-                </p>
+              <div key={d.department} className="px-3 py-4">
+                <dt className="text-[15px] font-semibold">{d.department}</dt>
+                <dd className="mt-1 text-[15px] leading-6">{d.summary}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Section>
       )}
     </div>
@@ -857,35 +740,15 @@ function FpaOutputView({ steps }: { steps: StepRow[] }) {
 
 function OutputSkeleton() {
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-x-6 gap-y-2 border-y border-border">
-        {[0, 1, 2, 3].map((i) => (
-          <Card key={i} className="flex-1 min-w-[120px]">
-            <CardContent className="p-3">
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="mt-2 h-5 w-24" />
-            </CardContent>
-          </Card>
+    <div>
+      <p className="mb-5 text-[16px] text-muted">
+        The first results appear when matching finishes.
+      </p>
+      <div className="space-y-2" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-10 w-full" />
         ))}
       </div>
-      <Card>
-        <CardContent className="flex flex-col gap-2 p-3">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-6 w-full" />
-          ))}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-2 py-16 text-center text-muted">
-      <FileText className="h-8 w-8" />
-      <p className="text-sm">
-        The deliverable will build up here as steps complete.
-      </p>
     </div>
   );
 }
@@ -923,20 +786,20 @@ export default function OutputPanel({
       workflow.status === "running" ? (
         <OutputSkeleton />
       ) : workflow.status === "awaiting_approval" ? (
-        <p className="rounded-lg border border-border bg-card p-6 text-sm leading-6 text-muted">
-          The report will be prepared after the proposed actions below are
-          reviewed. Authorizing an invoice records the decision; it does not
-          send a payment.
+        <p className="max-w-[64ch] text-[16px] leading-6 text-muted">
+          The report is prepared once every payment above has a decision.
+          Authorizing an invoice records the decision. It does not send a
+          payment.
         </p>
       ) : (
-        <EmptyState />
+        <p className="text-[16px] text-muted">This run has no results yet.</p>
       );
   }
 
   return (
-    <div className={cn("flex min-w-0 flex-col print:p-0", !report && "p-4")}>
-      <h2 className="mb-5 text-lg font-medium">Results</h2>
+    <section className="min-w-0">
+      <h2 className={cn("section-title mb-4", report && "sr-only")}>Results</h2>
       {body}
-    </div>
+    </section>
   );
 }

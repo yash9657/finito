@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { DataLibrary } from "@/components/data/DataLibrary";
+
+export const metadata: Metadata = { title: "Your data" };
+
 export default function DataPage() {
   return (
     <Suspense

@@ -4,7 +4,7 @@ Finance workflows for reconciliation, invoice review, variance analysis, and con
 
 **Deployment status:** strengthened pilot software, not established enterprise readiness. Read [production readiness](./docs/PRODUCTION_READINESS.md) before onboarding an organization.
 
-Built with Next.js 15 (App Router), React 19, Tailwind v4 (dark-only), Clerk (sign-in), Supabase
+Built with Next.js 15 (App Router), React 19, Tailwind v4 (light, tokens in `app/globals.css`), Clerk (sign-in), Supabase
 (Postgres + Storage + Realtime), and a provider-neutral model layer with native Fireworks support. See
 [`PLAN.md`](./PLAN.md) for the full product/architecture spec.
 

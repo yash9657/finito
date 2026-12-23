@@ -1,62 +1,22 @@
 "use client";
 
 import * as React from "react";
-import { ChevronRight, ShieldAlert } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ChevronRight } from "lucide-react";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { shortHash } from "@/lib/format";
 import type { StepRow, StepStatus } from "@/lib/types";
 
-/* Status glyph — pending hollow circle · running ping dot · awaiting_approval shield ·
-   complete check · error ✕. */
-function StatusGlyph({ status }: { status: StepStatus }) {
-  if (status === "awaiting_approval") {
-    return <ShieldAlert className="h-3.5 w-3.5 text-warning" />;
-  }
-  if (status === "running") {
-    return (
-      <span className="relative flex h-3.5 w-3.5 items-center justify-center">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-running opacity-75" />
-        <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-running" />
-      </span>
-    );
-  }
-  if (status === "complete") {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        className="h-3.5 w-3.5 text-accent"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d="M3 8.5l3.2 3.2L13 4.5" />
-      </svg>
-    );
-  }
-  if (status === "error") {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        className="h-3.5 w-3.5 text-error"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.25"
-        strokeLinecap="round"
-        aria-hidden
-      >
-        <path d="M4 4l8 8M12 4l-8 8" />
-      </svg>
-    );
-  }
-  // pending — hollow gray circle
-  return (
-    <span className="inline-flex h-3.5 w-3.5 rounded-full border-2 border-muted/60" />
-  );
-}
+const STEP_STATUS: Record<
+  StepStatus,
+  { label: string; variant: NonNullable<BadgeProps["variant"]> }
+> = {
+  pending: { label: "Not started", variant: "muted" },
+  running: { label: "Running", variant: "running" },
+  awaiting_approval: { label: "Waiting", variant: "waiting" },
+  complete: { label: "Done", variant: "accent" },
+  error: { label: "Failed", variant: "error" },
+};
 
 function Section({
   label,
@@ -67,9 +27,9 @@ function Section({
 }) {
   return (
     <div className="space-y-1">
-      <div className="text-xs font-medium text-muted">
+      <h3 className="text-[13px] font-semibold tracking-normal text-muted">
         {label}
-      </div>
+      </h3>
       {children}
     </div>
   );
@@ -106,70 +66,35 @@ export default function StepCard({ step }: { step: StepRow }) {
   const hasReasoning = !!step.agent_reasoning;
 
   return (
-    <div
-      className={cn(
-        "rounded-lg border bg-card transition-colors",
-        step.status === "running"
-          ? "border-running/50"
-          : step.status === "awaiting_approval"
-            ? "border-warning/50"
-            : "border-border",
-      )}
-    >
-      {/* Fade + slide-in keyed on status change. */}
-      <style>{ffStepAnimCss}</style>
-
+    <div>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        aria-controls={`step-${step.id}`}
-        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left focus:outline-none focus-visible:ring-1 focus-visible:ring-accent/40"
+        aria-controls={open ? `step-${step.id}` : undefined}
+        className="flex min-h-12 w-full items-center gap-2 px-1 py-2.5 text-left text-[15px] hover:bg-card-hover focus-visible:outline-offset-[-2px]"
       >
         <ChevronRight
+          aria-hidden="true"
           className={cn(
-            "h-3.5 w-3.5 shrink-0 text-muted transition-transform",
+            "h-4 w-4 shrink-0 text-muted transition-transform",
             open && "rotate-90",
           )}
         />
-        <span
-          key={step.status}
-          className="ff-step-anim flex shrink-0 items-center justify-center"
-        >
-          <StatusGlyph status={step.status} />
-        </span>
-        <span className="min-w-0 flex-1 text-sm text-foreground">
-          <span className="mr-1.5 font-mono text-xs text-muted">
-            {String(step.step_number).padStart(2, "0")}
-          </span>
-          {step.name}
-        </span>
-        {step.status === "awaiting_approval" ? (
-          <Badge variant="warning" className="shrink-0">
-            Approval
-          </Badge>
-        ) : (
-          <Badge variant="muted" className="shrink-0">
-            {step.status === "complete"
-              ? "Complete"
-              : step.status === "running"
-                ? "Running"
-                : step.status === "error"
-                  ? "Failed"
-                  : "Pending"}
-          </Badge>
-        )}
-
+        <span className="min-w-0 flex-1">{step.name}</span>
+        <Badge variant={STEP_STATUS[step.status].variant} className="shrink-0">
+          {STEP_STATUS[step.status].label}
+        </Badge>
       </button>
 
       {open && (
         <div
           id={`step-${step.id}`}
-          className="ff-step-anim space-y-3 border-t border-border px-3 py-3 text-xs leading-relaxed"
+          className="space-y-4 pb-5 pl-7 pr-1 pt-1 text-[14px] leading-relaxed"
         >
           {hasReasoning && (
             <Section label="Reasoning">
-              <p className="whitespace-pre-wrap text-foreground/90">
+              <p className="whitespace-pre-wrap text-foreground">
                 {step.agent_reasoning}
               </p>
             </Section>
@@ -177,7 +102,7 @@ export default function StepCard({ step }: { step: StepRow }) {
 
           {hasInput && (
             <Section label="Input">
-              <pre className="max-h-48 overflow-auto rounded border border-border bg-background/60 p-2 font-mono text-xs text-foreground/80">
+              <pre className="code-evidence max-h-48">
                 {pretty(step.input_snapshot)}
               </pre>
             </Section>
@@ -185,7 +110,7 @@ export default function StepCard({ step }: { step: StepRow }) {
 
           {hasOutput && (
             <Section label="Output">
-              <pre className="max-h-64 overflow-auto rounded border border-border bg-background/60 p-2 font-mono text-xs text-foreground/80">
+              <pre className="code-evidence max-h-64">
                 {pretty(step.output)}
               </pre>
             </Section>
@@ -195,9 +120,9 @@ export default function StepCard({ step }: { step: StepRow }) {
             <Section label="Sources">
               <ul className="space-y-0.5">
                 {step.sources!.map((s, i) => (
-                  <li key={i} className="text-foreground/80">
-                    <span className="text-accent">{s.file}</span>
-                    <span className="text-muted"> — {s.note}</span>
+                  <li key={i} className="[overflow-wrap:anywhere]">
+                    <span className="font-semibold">{s.file}</span>
+                    <span className="text-muted">: {s.note}</span>
                   </li>
                 ))}
               </ul>
@@ -209,21 +134,21 @@ export default function StepCard({ step }: { step: StepRow }) {
           )}
 
           {hasProvenance && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border pt-2 font-mono text-xs text-muted">
-              <span className="text-foreground/70">
-                {step.provider_used}:{step.model}
+            <div className="figure flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+              <span className="[overflow-wrap:anywhere]">
+                {step.provider_used} {step.model}
               </span>
               {step.tokens_in !== null && step.tokens_out !== null && (
                 <span>
-                  {step.tokens_in.toLocaleString("en-US")}→
-                  {step.tokens_out.toLocaleString("en-US")} tok
+                  {step.tokens_in.toLocaleString("en-US")} tokens in,{" "}
+                  {step.tokens_out.toLocaleString("en-US")} out
                 </span>
               )}
               {step.latency_ms !== null && (
                 <span>{(step.latency_ms / 1000).toFixed(1)}s</span>
               )}
               {step.input_hash && (
-                <span>hash {shortHash(step.input_hash)}</span>
+                <span>Input hash {shortHash(step.input_hash)}</span>
               )}
             </div>
           )}
@@ -232,11 +157,3 @@ export default function StepCard({ step }: { step: StepRow }) {
     </div>
   );
 }
-
-const ffStepAnimCss = `
-@keyframes ffStepIn {
-  from { opacity: 0; transform: translateY(-3px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.ff-step-anim { animation: ffStepIn 0.25s ease-out; }
-`;

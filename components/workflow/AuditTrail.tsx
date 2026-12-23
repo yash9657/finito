@@ -29,13 +29,13 @@ function stepDuration(
   startedAt: string | null,
   completedAt: string | null,
 ): string {
-  if (!startedAt || !completedAt) return "—";
+  if (!startedAt || !completedAt) return "Not recorded";
   const ms = new Date(completedAt).getTime() - new Date(startedAt).getTime();
-  if (!Number.isFinite(ms) || ms < 0) return "—";
+  if (!Number.isFinite(ms) || ms < 0) return "Not recorded";
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 function stamp(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "Not recorded";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return `${new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, timeZone: "UTC" }).format(date)} UTC`;
@@ -60,9 +60,9 @@ function Field({
 }) {
   return (
     <div className="min-w-0">
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="text-[13px] text-muted">{label}</dt>
       <dd
-        className={`mt-1 whitespace-pre-wrap break-words text-sm leading-6 ${mono ? "break-all font-mono" : ""}`}
+        className={`mt-0.5 whitespace-pre-wrap break-words text-[15px] leading-6 ${mono ? "figure break-all text-[14px]" : ""}`}
       >
         {children}
       </dd>
@@ -91,17 +91,17 @@ export default function AuditTrail({
   const orderedSteps = [...steps].sort((a, b) => a.step_number - b.step_number);
   const chain = authorizationSummary(actions);
   return (
-    <section className="min-w-0 border-t border-border pt-8">
+    <section className="min-w-0">
       <header className="mb-8">
-        <h2 className="text-xl font-medium tracking-tight">Audit record</h2>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
-          Source files, processing steps, authorizations, and final review
-          recorded for this workflow. All timestamps below are in UTC.
+        <h2 className="section-title">Audit record</h2>
+        <p className="page-description">
+          The files, steps, authorizations and final review recorded for this
+          workflow. Times are in UTC.
         </p>
       </header>
-      <div className="min-w-0 space-y-9">
+      <div className="min-w-0 space-y-10">
         <section>
-          <h3 className="mb-4 font-medium">Workflow</h3>
+          <h3 className="mb-3 text-[17px] font-semibold">Workflow</h3>
           <dl className="grid min-w-0 gap-x-8 gap-y-4 sm:grid-cols-2">
             <Field label="Workflow ID" mono>
               {workflow.id}
@@ -112,18 +112,18 @@ export default function AuditTrail({
           </dl>
         </section>
         <section>
-          <h3 className="mb-4 font-medium">Source files</h3>
+          <h3 className="mb-3 text-[17px] font-semibold">Source files</h3>
           {files.length === 0 ? (
-            <p className="text-sm text-muted">No source files recorded.</p>
+            <p className="text-[15px] text-muted">No source files recorded.</p>
           ) : (
-            <ul className="divide-y divide-border border-y border-border">
+            <ul className="divide-y divide-border border-t-2 border-foreground">
               {files.map((f) => (
                 <li key={f.id} className="min-w-0 space-y-3 py-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="min-w-0 break-all text-sm font-medium">
+                    <p className="min-w-0 break-all text-[15px] font-semibold">
                       {f.filename}
                     </p>
-                    <span className="shrink-0 text-sm text-muted">
+                    <span className="figure shrink-0 text-[14px] text-muted">
                       {f.size_bytes.toLocaleString("en-US")} bytes
                     </span>
                   </div>
@@ -139,18 +139,18 @@ export default function AuditTrail({
           )}
         </section>
         <section>
-          <h3 className="mb-4 font-medium">Processing steps</h3>
+          <h3 className="mb-3 text-[17px] font-semibold">Processing steps</h3>
           {orderedSteps.length === 0 ? (
-            <p className="text-sm text-muted">No processing steps recorded.</p>
+            <p className="text-[15px] text-muted">No processing steps recorded.</p>
           ) : (
-            <ol className="divide-y divide-border border-y border-border">
+            <ol className="divide-y divide-border border-t-2 border-foreground">
               {orderedSteps.map((s) => (
                 <li key={s.id} className="min-w-0 py-5">
                   <div className="mb-4 flex flex-wrap items-center gap-3">
                     <span className="text-sm text-muted">
                       Step {s.step_number}
                     </span>
-                    <h4 className="min-w-0 break-words text-sm font-medium">
+                    <h4 className="min-w-0 break-words text-[15px] font-semibold tracking-normal">
                       {s.name}
                     </h4>
                     <Badge
@@ -158,7 +158,7 @@ export default function AuditTrail({
                     >
                       {humanLabel(s.status)}
                     </Badge>
-                    <span className="text-sm text-muted sm:ml-auto">
+                    <span className="figure text-[14px] text-muted sm:ml-auto">
                       {stepDuration(s.started_at, s.completed_at)}
                     </span>
                   </div>
@@ -169,18 +169,18 @@ export default function AuditTrail({
                     <Field label="Method or model" mono>
                       {s.provider_used && s.model
                         ? `${s.provider_used}: ${s.model}`
-                        : "Deterministic calculation"}
+                        : "Calculated by code, no model"}
                     </Field>
                     <Field label="Model usage">
                       {s.tokens_in === null && s.tokens_out === null
-                        ? "No model tokens recorded"
-                        : `${s.tokens_in?.toLocaleString("en-US") ?? "—"} input / ${s.tokens_out?.toLocaleString("en-US") ?? "—"} output tokens`}
+                        ? "None"
+                        : `${s.tokens_in?.toLocaleString("en-US") ?? "unknown"} input / ${s.tokens_out?.toLocaleString("en-US") ?? "unknown"} output tokens`}
                     </Field>
                     <Field label="Started">{stamp(s.started_at)}</Field>
                     <Field label="Completed">{stamp(s.completed_at)}</Field>
                     <Field label="Model response time">
                       {s.latency_ms === null
-                        ? "—"
+                        ? "Not recorded"
                         : `${(s.latency_ms / 1000).toFixed(1)} s`}
                     </Field>
                     <div className="sm:col-span-2 lg:col-span-3">
@@ -196,26 +196,26 @@ export default function AuditTrail({
         </section>
         {actions.length > 0 && (
           <section>
-            <h3 className="mb-2 font-medium">Authorization history</h3>
-            <p className="mb-4 text-sm leading-6 text-muted">
+            <h3 className="mb-1 text-[17px] font-semibold">Authorization history</h3>
+            <p className="mb-4 text-[15px] leading-6 text-muted">
               These records show authorization decisions. They do not confirm
               that a payment was sent.
             </p>
-            <ol className="divide-y divide-border border-y border-border">
+            <ol className="divide-y divide-border border-t-2 border-foreground">
               {actions.map((a) => (
                 <li key={a.id} className="min-w-0 py-5">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-sm font-medium">
+                    <h4 className="text-[15px] font-semibold tracking-normal">
                       {actionTypeLabel(a.action_type)}
                     </h4>
-                    <span className="font-mono text-sm">
+                    <span className="figure text-[15px] font-semibold">
                       {a.amount_cents === null
                         ? "Amount not specified"
                         : formatCents(a.amount_cents)}
                     </span>
                   </div>
                   <dl className="grid min-w-0 gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Field label="Counterparty">{a.counterparty ?? "—"}</Field>
+                    <Field label="Counterparty">{a.counterparty ?? "Not named"}</Field>
                     <Field label="Risk classification">
                       {RISK_CLASS_SPECS[a.risk_class]?.label ??
                         humanLabel(a.risk_class)}
@@ -241,7 +241,7 @@ export default function AuditTrail({
           </section>
         )}
         <section>
-          <h3 className="mb-4 font-medium">Final review</h3>
+          <h3 className="mb-3 text-[17px] font-semibold">Final review</h3>
           {decision ? (
             <dl className="grid min-w-0 gap-x-8 gap-y-4 sm:grid-cols-2">
               <Field label="Reviewer">
@@ -254,10 +254,10 @@ export default function AuditTrail({
               </Field>
             </dl>
           ) : (
-            <p className="text-sm text-muted">No final review recorded.</p>
+            <p className="text-[15px] text-muted">No final review recorded.</p>
           )}
         </section>
-        <footer className="min-w-0 border-t border-border pt-5 text-sm leading-6 text-muted">
+        <footer className="min-w-0 border-t border-border pt-5 text-[14px] leading-6 text-muted">
           <p>
             Generated by FinFlow. Source and step fingerprints identify the
             recorded inputs.

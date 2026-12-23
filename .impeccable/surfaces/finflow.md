@@ -1,3 +1,5 @@
+> Superseded December 2026. The site now uses the "Adding machine" direction in DESIGN.md. Kept for history.
+
 # FinFlow redesign
 
 Public `/`: Persuade. Authenticated workspace: Operate.

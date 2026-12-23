@@ -3,17 +3,17 @@
 /**
  * ReviewBanner (PLAN §11.5, bottom).
  *
- * The human review gate rendered under the live workflow view. It has three
+ * The human review gate rendered under the live workflow view. Its
  * visible states, keyed off `workflow.status`:
  *
- *   - `awaiting_approval` → suspended-pending-authorization notice; the decisions
- *     themselves live in `ApprovalPanel` directly above (Plan 3, D-A10).
+ *   - `awaiting_approval` → nothing; the decisions live in `ApprovalPanel` at the top of the
+ *     page (Plan 3, D-A10).
  *   - `awaiting_review` → prominent warning bar with a comment textarea and the
  *     three decision buttons (Approve / Request revision / Reject). Each POSTs
  *     `{ decision, comment }` to `/api/workflows/[id]/review`, then calls
  *     `onDecided()` so the parent refetches status. `revision_requested` keeps
  *     the workflow `awaiting_review` (the route records the decision only).
- *   - `approved` → "Approved by … at …" confirmation + a "View report →" link.
+ *   - `approved` → "Approved" with the date, and a link to the report.
  *   - `error`    → error banner with `workflow.error_message` + a "Re-run" button
  *     that POSTs `/run` again (resume semantics, D2).
  *   - `rejected` → terminal rejected banner (comment shown if present).
@@ -23,16 +23,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import {
-  Check,
-  RotateCcw,
-  AlertCircle,
-  ShieldAlert,
-  XCircle,
-  CheckCircle2,
-  Loader2,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonStyles } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { formatDateTime } from "@/lib/format";
 import type { WorkflowRow, ReviewRow, ReviewDecisionValue } from "@/lib/types";
@@ -116,180 +107,154 @@ export default function ReviewBanner({
     }
   }
 
-  /* ---- awaiting approval: suspended on per-action authorization (Plan 3, D-A10) ---- */
-  if (workflow.status === "awaiting_approval") {
-    return (
-      <div className="m-3 flex flex-wrap items-center gap-2 rounded-lg border border-warning/30 bg-warning/[0.06] p-4 text-sm text-warning">
-        <ShieldAlert className="h-4 w-4 shrink-0" />
-        <span className="font-medium">Approval required</span>
-        <span className="text-warning/80">
-          Review the proposed actions above. The workflow will continue after
-          the required decisions.
-        </span>
-      </div>
-    );
-  }
-
   /* ---- awaiting review: the decision gate ---- */
   if (workflow.status === "awaiting_review" && !canReview) {
     return (
-      <p className="m-4 rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm text-warning">
-        Ready for review. A workspace reviewer or administrator must record the
-        decision.
-      </p>
+      <section id="decision" className="rounded-lg bg-card-hover p-6">
+        <h2 className="section-title">Waiting for a reviewer</h2>
+        <p className="page-description">
+          A reviewer or administrator in your workspace has to approve this
+          result. You can read it, but not decide it.
+        </p>
+      </section>
     );
   }
   if (workflow.status === "awaiting_review") {
     return (
-      <div className="m-3 rounded-lg border border-warning/30 bg-warning/[0.06] p-4">
-        <div className="mb-3 flex items-center gap-2 text-warning">
-          <AlertCircle className="h-4 w-4" />
-          <span className="text-sm font-medium">Awaiting human review</span>
-        </div>
+      <section
+        id="decision"
+        aria-labelledby="decision-title"
+        className="rounded-lg bg-card-hover p-5 sm:p-7"
+      >
+        <h2 id="decision-title" className="section-title">
+          Your decision
+        </h2>
+        <p className="page-description mb-5">
+          Approving makes this the final report. Asking for a revision records
+          your comment and keeps the workflow open.
+        </p>
+        <label
+          htmlFor="review-comment"
+          className="mb-1.5 block text-[15px] font-semibold"
+        >
+          Comment (optional)
+        </label>
         <Textarea
+          id="review-comment"
           aria-label="Review comment"
           maxLength={5000}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
-          placeholder="Add a review comment (optional for approve/reject, recommended for revisions)…"
+          placeholder="Say what needs to change if you ask for a revision"
           disabled={busy}
-          className="mb-3"
+          className="mb-4 max-w-3xl"
         />
         {error && (
-          <p role="alert" className="mb-3 text-sm text-error">
+          <p role="alert" className="mb-4 text-[15px] text-error">
             {error}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <Button
             variant="accent"
             onClick={() => decide("approved")}
             disabled={busy}
           >
-            {pending === "approved" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Check className="h-4 w-4" />
-            )}
-            Approve
+            {pending === "approved" ? "Approving…" : "Approve"}
           </Button>
           <Button
-            variant="warning"
+            variant="outline"
             onClick={() => decide("revision_requested")}
             disabled={busy}
           >
-            {pending === "revision_requested" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RotateCcw className="h-4 w-4" />
-            )}
-            Request revision
+            {pending === "revision_requested"
+              ? "Sending…"
+              : "Request revision"}
           </Button>
           <Button
             variant="destructive"
             onClick={() => decide("rejected")}
             disabled={busy}
           >
-            {pending === "rejected" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <XCircle className="h-4 w-4" />
-            )}
-            Reject
+            {pending === "rejected" ? "Rejecting…" : "Reject"}
           </Button>
         </div>
-      </div>
+      </section>
     );
   }
 
   /* ---- approved: confirmation + report link ---- */
   if (workflow.status === "approved") {
     return (
-      <div className="m-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/[0.06] p-4">
-        <div className="flex items-center gap-2 text-accent">
-          <CheckCircle2 className="h-4 w-4" />
-          <span className="text-sm font-medium">
-            Approved
-            {review ? (
-              <span className="font-normal text-accent/70">
-                {" "}
-                · {formatDateTime(review.decided_at)}
-              </span>
-            ) : null}
-          </span>
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-card-hover p-5 sm:p-7">
+        <div>
+          <h2 className="section-title">Approved</h2>
+          {review && (
+            <p className="mt-1 text-[15px] text-muted">
+              {formatDateTime(review.decided_at)}
+            </p>
+          )}
         </div>
-        <Link href={`/workflows/${workflow.id}/report`}>
-          <Button variant="accent">View report →</Button>
+        <Link
+          href={`/workflows/${workflow.id}/report`}
+          className={buttonStyles({ variant: "accent" })}
+        >
+          Open the report
         </Link>
-      </div>
+      </section>
     );
   }
 
   /* ---- error: failure banner + resume ---- */
   if (workflow.status === "error") {
     return (
-      <div className="m-3 rounded-lg border border-error/30 bg-error/[0.06] p-4">
-        <div className="mb-3 flex items-start gap-2 text-error">
-          <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="text-sm">
-            <p className="font-medium">Workflow failed</p>
-            {workflow.error_message && (
-              <p className="mt-1 font-mono text-xs text-error/90">
-                {workflow.error_message}
-              </p>
-            )}
-          </div>
-        </div>
+      <section className="rounded-lg bg-card-hover p-5 sm:p-7">
+        <h2 className="section-title text-error">This run stopped</h2>
+        {workflow.error_message && (
+          <p className="mt-2 max-w-[72ch] text-[15px] leading-6 [overflow-wrap:anywhere]">
+            {workflow.error_message}
+          </p>
+        )}
+        <p className="mb-5 mt-2 max-w-[72ch] text-[15px] leading-6 text-muted">
+          Running it again keeps the steps that finished and starts from the one
+          that failed.
+        </p>
         {error && (
-          <p role="alert" className="mb-3 text-sm text-error">
+          <p role="alert" className="mb-4 text-[15px] text-error">
             {error}
           </p>
         )}
         {needsProvider && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-warning">
-            <span>No LLM provider configured for your organization.</span>
-            <Link
-              href="/settings/models"
-              className="font-medium underline underline-offset-4 hover:opacity-80"
-            >
-              Configure one in Settings → Models →
+          <p role="alert" className="mb-4 text-[15px] font-semibold text-error">
+            This workspace has no AI model connected, so the run cannot start.{" "}
+            <Link href="/settings/models" className="text-link">
+              Connect a model
             </Link>
-          </div>
+          </p>
         )}
-        <Button variant="outline" onClick={rerun} disabled={rerunning}>
-          {rerunning ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RotateCcw className="h-4 w-4" />
-          )}
-          Re-run
+        <Button variant="accent" onClick={rerun} disabled={rerunning}>
+          {rerunning ? "Starting…" : "Run again"}
         </Button>
-      </div>
+      </section>
     );
   }
 
   /* ---- rejected: terminal banner ---- */
   if (workflow.status === "rejected") {
     return (
-      <div className="m-3 rounded-lg border border-error/30 bg-error/[0.06] p-4">
-        <div className="flex items-start gap-2 text-error">
-          <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <div className="text-sm">
-            <p className="font-medium">
-              Rejected
-              {review ? (
-                <span className="font-normal text-error/70">
-                  {" "}
-                  · {formatDateTime(review.decided_at)}
-                </span>
-              ) : null}
-            </p>
-            {review?.comment && (
-              <p className="mt-1 text-xs text-muted">{review.comment}</p>
-            )}
-          </div>
-        </div>
-      </div>
+      <section className="rounded-lg bg-card-hover p-5 sm:p-7">
+        <h2 className="section-title text-error">Rejected</h2>
+        {review && (
+          <p className="mt-1 text-[15px] text-muted">
+            {formatDateTime(review.decided_at)}
+          </p>
+        )}
+        {review?.comment && (
+          <p className="mt-3 max-w-[72ch] text-[16px] leading-6">
+            {review.comment}
+          </p>
+        )}
+      </section>
     );
   }
 

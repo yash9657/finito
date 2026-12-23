@@ -1,11 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
-import { Download, ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import OutputPanel from "@/components/workflow/OutputPanel";
 import AuditTrail from "@/components/workflow/AuditTrail";
 import PrintButton from "@/components/workflow/PrintButton";
 import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
 import type {
   ActionRequest,
   Workflow,
@@ -16,6 +17,8 @@ import type {
   WorkflowRow,
   StepRow,
 } from "@/lib/types";
+
+export const metadata: Metadata = { title: "Report" };
 
 /**
  * Report page (PLAN §11.6) — Server Component.
@@ -140,13 +143,12 @@ export default async function ReportPage({
         <div className="min-w-0 flex-1">
           <Link
             href={`/workflows/${id}`}
-            className="no-print mb-3 inline-flex min-h-11 w-fit items-center gap-2 text-sm text-muted transition-colors hover:text-foreground"
+            className="text-link no-print mb-2 inline-flex min-h-11 items-center text-[15px]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
             Back to workflow
           </Link>
           <h1 className="page-title break-words">{workflow.name}</h1>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[16px] text-muted">
             <span>
               {
                 {
@@ -160,7 +162,6 @@ export default async function ReportPage({
             <Badge variant="accent">Approved</Badge>
             {workflow.completed_at && (
               <span>
-                Completed{" "}
                 {new Intl.DateTimeFormat("en-US", {
                   year: "numeric",
                   month: "short",
@@ -177,10 +178,9 @@ export default async function ReportPage({
 
         <div className="no-print flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <a
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className={buttonStyles({ variant: "accent" })}
             href={`/api/workflows/${id}/report?format=xlsx`}
           >
-            <Download className="h-4 w-4" />
             Download Excel
           </a>
           <PrintButton />

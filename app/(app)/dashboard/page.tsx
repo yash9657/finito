@@ -1,16 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  ArrowRight,
-  Search,
-  Plus,
-  Scale,
-  FileCheck2,
-  ChartNoAxesCombined,
-} from "lucide-react";
+import { Search } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { buttonStyles } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -19,43 +12,52 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDate, formatTime } from "@/lib/format";
+import { WORKFLOW_KIND, WORKFLOW_STATUS } from "@/components/workflow/status";
+import { formatDate } from "@/lib/format";
 import type { WorkflowStatus, WorkflowType } from "@/lib/types";
-const TYPES: Record<
-  WorkflowType,
-  { name: string; description: string; icon: typeof Scale }
-> = {
-  reconciliation: {
-    name: "Reconciliation",
-    description: "ERP export & bank statement",
-    icon: Scale,
-  },
-  ap_matching: {
-    name: "Invoice matching",
-    description: "Invoices & purchase orders",
-    icon: FileCheck2,
-  },
-  fpa_commentary: {
-    name: "Variance analysis",
-    description: "Budget & actuals",
-    icon: ChartNoAxesCombined,
-  },
+
+export const metadata: Metadata = { title: "Overview" };
+
+/** How many waiting runs are listed at the top before the reader is sent to the full list. */
+const WAITING_SHOWN = 8;
+
+const ACTIONS: Record<string, string> = {
+  workflow_created: "Run created",
+  workflow_launched: "Run started",
+  workflow_resumed: "Run resumed",
+  workflow_paused: "Paused for approval",
+  workflow_suspended: "Paused for approval",
+  workflow_awaiting_review: "Ready for review",
+  workflow_error: "Run failed",
+  file_uploaded: "File uploaded",
+  step_started: "Step started",
+  step_completed: "Step finished",
+  step_failed: "Step failed",
+  review_submitted: "Review recorded",
+  approval_resolved: "Approval recorded",
+  standing_rule_minted: "Standing rule created",
+  action_proposed: "Approval requested",
+  action_withheld: "Payment withheld",
+  action_committed: "Approval recorded",
+  action_executed: "Authorization recorded",
+  action_verified: "Authorization checked",
+  action_failed_verification: "Authorization check failed",
+  investigation_created: "Question asked",
+  investigation_completed: "Question answered",
 };
-const STATUSES: Record<
-  WorkflowStatus,
-  {
-    label: string;
-    variant: "muted" | "running" | "warning" | "accent" | "error";
-  }
-> = {
-  idle: { label: "Ready to run", variant: "muted" },
-  running: { label: "In progress", variant: "running" },
-  awaiting_approval: { label: "Needs authorization", variant: "warning" },
-  awaiting_review: { label: "Ready for review", variant: "warning" },
-  approved: { label: "Approved", variant: "accent" },
-  rejected: { label: "Rejected", variant: "error" },
-  error: { label: "Needs attention", variant: "error" },
+const actionLabel = (action: string) => {
+  const words = action.replaceAll("_", " ");
+  return ACTIONS[action] ?? words.charAt(0).toUpperCase() + words.slice(1);
 };
+const eventTime = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
+
 interface WorkflowListRow {
   id: string;
   name: string;
@@ -101,9 +103,12 @@ export default async function DashboardPage({
       .limit(8),
     db
       .from("workflows")
-      .select("id", { count: "exact", head: true })
+      .select("id,name,type,status,created_at", { count: "exact" })
       .neq("type", "investigation")
-      .in("status", ["awaiting_approval", "awaiting_review"]),
+      .in("status", ["awaiting_approval", "awaiting_review"])
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(WAITING_SHOWN),
     db
       .from("workflows")
       .select("id", { count: "exact", head: true })
@@ -126,212 +131,238 @@ export default async function DashboardPage({
   const workflows = (list.data ?? []) as WorkflowListRow[];
   const feed = (activity.data ?? []) as unknown as FeedRow[];
   const total = list.count ?? 0;
+  const waiting = (review.data ?? []) as WorkflowListRow[];
+  const waitingCount = review.count ?? waiting.length;
+  const isNew = !q && page === 1 && total === 0;
   const pageLink = (p: number) =>
     `/dashboard?${new URLSearchParams({ ...(q ? { q } : {}), page: String(p) })}`;
   return (
     <div className="page-container">
-      <header className="mb-9 flex flex-wrap items-start justify-between gap-5">
+      <header className="flex flex-wrap items-start justify-between gap-5">
         <div>
-          <h1 className="page-title">Your close, in view.</h1>
-          <p className="mt-2 text-sm text-muted">
-            The work in motion. The decisions that need you.
-          </p>
+          <h1 className="page-title">Overview</h1>
+          {!isNew && (
+            <p className="page-description">
+              {running.count ?? 0} running, {approved.count ?? 0} approved.
+            </p>
+          )}
         </div>
-        <Link href="/workflows/new" className="cta">
-          <Plus size={16} />
+        <Link
+          href="/workflows/new"
+          className={buttonStyles({ variant: "accent" })}
+        >
           New workflow
         </Link>
       </header>
-      <dl className="mb-10 grid grid-cols-3 border-y border-border py-6">
-        {[
-          [review.count ?? 0, "Awaiting your review"],
-          [running.count ?? 0, "In progress"],
-          [approved.count ?? 0, "Approved workflows"],
-        ].map(([value, label]) => (
-          <div
-            key={label}
-            className="border-r border-border px-4 first:pl-0 last:border-0 sm:px-7"
-          >
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="mt-3 text-3xl font-light tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <section className="mb-10">
-        <h2 className="section-label mb-4">Start from your source files</h2>
-        <div className="grid gap-x-6 md:grid-cols-3">
-          {Object.entries(TYPES).map(
-            ([type, { name, description, icon: Icon }]) => (
-              <Link
-                href={`/workflows/new?type=${type}`}
-                key={type}
-                className="group flex items-center gap-3 border-b border-border py-5 transition-colors hover:text-accent"
-              >
-                <Icon className="text-muted" size={20} strokeWidth={1.5} />
-                <div className="flex-1">
-                  <h3 className="text-sm font-medium tracking-normal">
-                    {name}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted">{description}</p>
-                </div>
-                <ArrowUpRight
-                  size={16}
-                  className="text-muted group-hover:text-accent"
-                />
-              </Link>
-            ),
-          )}
-        </div>
-      </section>
-      <section>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
-          <h2 className="text-lg font-medium">
-            Workflows{" "}
-            <span className="ml-1 text-sm font-normal text-muted">{total}</span>
-          </h2>
-          <form
-            action="/dashboard"
-            className="flex items-center gap-2 rounded-md border border-border bg-card px-3"
-          >
-            <Search size={15} className="text-muted" />
-            <input
-              aria-label="Search workflows by name"
-              name="q"
-              defaultValue={q}
-              placeholder="Find a workflow…"
-              className="h-10 w-44 bg-transparent text-sm outline-none"
-            />
-            <button
-              type="submit"
-              aria-label="Search workflows"
-              className="flex h-10 w-8 items-center justify-center text-muted hover:text-foreground"
-            >
-              <ArrowRight size={16} />
-            </button>
-          </form>
-        </div>
-        <Card className="overflow-hidden">
-          {!workflows.length ? (
-            <div className="px-6 py-14 text-center">
-              <h3 className="text-lg">
-                {q
-                  ? "No workflows match your search."
-                  : "Your next close starts here."}
-              </h3>
-              <p className="mx-auto mb-6 mt-2 max-w-md text-sm leading-6 text-muted">
-                {q
-                  ? "Try a different name, or clear the search to see all workflows."
-                  : "Choose a workflow and upload your source files. FinFlow will prepare the analysis for your review."}
-              </p>
-              <Link
-                className="inline-flex min-h-11 items-center gap-2 text-sm text-accent"
-                href={q ? "/dashboard" : "/workflows/new"}
-              >
-                {q ? "Clear search" : "Create your first workflow"}
-                <ArrowRight size={16} />
-              </Link>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Workflow</TableHead>
-                  <TableHead className="hidden sm:table-cell">Process</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="hidden text-right lg:table-cell">Created</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {workflows.map((w) => (
-                  <TableRow key={w.id}>
-                    <TableCell className="sm:min-w-48">
-                      <Link
-                        href={`/workflows/${w.id}`}
-                        className="block py-2 font-medium hover:text-accent"
-                      >
+
+      {isNew ? (
+        <section className="mt-10 max-w-2xl">
+          <h2 className="section-title">Start with two files</h2>
+          <p className="page-description">
+            Pick the job, upload the exports it needs, and FinFlow prepares the
+            result for you to review. Nothing is final until someone approves it.
+          </p>
+          <StartLinks />
+        </section>
+      ) : (
+        <>
+          <section className="mt-10">
+            <h2 className="section-title">
+              {waitingCount
+                ? `${waitingCount} waiting for a decision`
+                : "Nothing is waiting for a decision"}
+            </h2>
+            {waitingCount > 0 && (
+              <ul className="mt-4 divide-y divide-border border-t-2 border-foreground">
+                {waiting.map((w) => (
+                  <li key={w.id}>
+                    <Link
+                      href={`/workflows/${w.id}`}
+                      className="grid items-center gap-x-6 gap-y-1.5 px-3 py-3.5 hover:bg-card-hover lg:grid-cols-[minmax(0,1fr)_150px_170px]"
+                    >
+                      <span className="text-[17px] font-semibold">
                         {w.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="hidden text-muted sm:table-cell">
-                      {TYPES[w.type]?.name ?? w.type}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={STATUSES[w.status].variant}>
-                        {STATUSES[w.status].label}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="hidden whitespace-nowrap text-right font-mono text-xs text-muted lg:table-cell">
-                      {formatDate(w.created_at)}
-                    </TableCell>
-                  </TableRow>
+                      </span>
+                      <span className="text-[15px] text-muted">
+                        {WORKFLOW_KIND[w.type]?.name ?? w.type}
+                      </span>
+                      <span className="lg:text-right">
+                        <Badge variant={WORKFLOW_STATUS[w.status].variant}>
+                          {WORKFLOW_STATUS[w.status].label}
+                        </Badge>
+                      </span>
+                    </Link>
+                  </li>
                 ))}
-              </TableBody>
-            </Table>
-          )}
-        </Card>
-        {(total > pageSize || page > 1) && (
-          <div className="mt-4 flex items-center justify-between text-sm text-muted">
-            <span>
-              Page {page} · {total} workflows
-            </span>
-            <div className="flex gap-5">
-              {page > 1 && (
-                <Link
-                  href={pageLink(page - 1)}
-                  className="py-2 hover:text-foreground"
-                >
-                  Previous
-                </Link>
-              )}
-              {page * pageSize < total && (
-                <Link
-                  href={pageLink(page + 1)}
-                  className="py-2 hover:text-foreground"
-                >
-                  Next
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
-      <section className="mt-10">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-medium">Recent activity</h2>
-          <span className="text-xs text-muted">Latest 8 events</span>
-        </div>
-        {feed.length ? (
-          <div className="divide-y divide-border border-y border-border">
-            {feed.map((r) => (
-              <div
-                key={r.id}
-                className="grid grid-cols-[64px_1fr] items-center gap-x-4 gap-y-2 py-4 text-xs sm:flex sm:flex-wrap"
+              </ul>
+            )}
+            {waitingCount > waiting.length && (
+              <p className="mt-3 px-3 text-[15px] text-muted">
+                These are the {waiting.length} oldest. The rest are in the list
+                below.
+              </p>
+            )}
+          </section>
+
+          <section className="mt-14">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+              <h2 className="section-title">
+                {q ? `${total} matching “${q}”` : `All workflows (${total})`}
+              </h2>
+              <form
+                action="/dashboard"
+                role="search"
+                className="flex w-full gap-2 sm:w-auto"
               >
-                <span className="min-w-16 font-mono text-muted">
-                  {formatTime(r.created_at)}
+                <input
+                  type="search"
+                  aria-label="Search workflows by name"
+                  name="q"
+                  defaultValue={q}
+                  placeholder="Workflow name"
+                  className="field-control sm:w-56"
+                />
+                <button
+                  type="submit"
+                  aria-label="Search workflows"
+                  className={buttonStyles({ variant: "outline", size: "icon", className: "shrink-0" })}
+                >
+                  <Search size={18} aria-hidden="true" />
+                </button>
+              </form>
+            </div>
+            {workflows.length ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead className="hidden sm:table-cell">Type</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="hidden text-right lg:table-cell">
+                      Created
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {workflows.map((w) => (
+                    <TableRow key={w.id}>
+                      <TableCell className="py-0 sm:min-w-48">
+                        <Link
+                          href={`/workflows/${w.id}`}
+                          className="flex min-h-11 items-center py-2 text-[15px] font-semibold hover:text-accent hover:underline"
+                        >
+                          {w.name}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="hidden align-middle text-muted sm:table-cell">
+                        {WORKFLOW_KIND[w.type]?.name ?? w.type}
+                      </TableCell>
+                      <TableCell className="align-middle">
+                        <Badge variant={WORKFLOW_STATUS[w.status].variant}>
+                          {WORKFLOW_STATUS[w.status].label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="num hidden align-middle text-muted lg:table-cell">
+                        {formatDate(w.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <p className="border-t-2 border-foreground px-3 py-6 text-[15px]">
+                {q
+                  ? "No workflow has that in its name. "
+                  : "There is nothing on this page. "}
+                <Link className="text-link inline-flex min-h-11 items-center" href="/dashboard">
+                  Show all workflows
+                </Link>
+              </p>
+            )}
+            {(total > pageSize || page > 1) && (
+              <nav
+                aria-label="Workflow pages"
+                className="mt-3 flex min-h-11 items-center justify-between px-3 text-[15px] text-muted"
+              >
+                <span>
+                  Page {page} of {Math.max(1, Math.ceil(total / pageSize))}
                 </span>
-                <span className="min-w-36 capitalize">
-                  {r.action.replaceAll("_", " ")}
-                </span>
-                <span className="col-span-2 min-w-0 flex-1 text-muted">
-                  {r.workflow?.name}
-                </span>
-                <span className="text-muted">
+                <div className="flex gap-2">
+                  {page > 1 && (
+                    <Link
+                      href={pageLink(page - 1)}
+                      className="text-link inline-flex min-h-11 items-center px-2"
+                    >
+                      Previous
+                    </Link>
+                  )}
+                  {page * pageSize < total && (
+                    <Link
+                      href={pageLink(page + 1)}
+                      className="text-link inline-flex min-h-11 items-center px-2"
+                    >
+                      Next
+                    </Link>
+                  )}
+                </div>
+              </nav>
+            )}
+          </section>
+        </>
+      )}
+
+      {feed.length > 0 && (
+        <section className="mt-14">
+          <h2 className="section-title mb-4">Recent activity</h2>
+          <ol className="text-[15px]">
+            {feed.map((r) => (
+              <li
+                key={r.id}
+                className="grid gap-x-6 px-3 py-2 lg:grid-cols-[130px_190px_minmax(0,1fr)_110px]"
+              >
+                <time
+                  dateTime={r.created_at}
+                  className="figure text-[14px] text-muted"
+                >
+                  {eventTime.format(new Date(r.created_at))}
+                </time>
+                <span>{actionLabel(r.action)}</span>
+                <span className="min-w-0 text-muted">{r.workflow?.name}</span>
+                <span className="text-muted lg:text-right">
                   {r.actor_type === "agent"
                     ? "Agent"
                     : r.actor_type === "human"
                       ? "Team member"
                       : "System"}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
-        ) : (
-          <p className="border-t border-border py-6 text-sm text-muted">
-            Workflow activity and review decisions will appear here.
-          </p>
-        )}
-      </section>
+          </ol>
+          <p className="mt-2 px-3 text-[13px] text-muted">Times are in UTC.</p>
+        </section>
+      )}
     </div>
+  );
+}
+
+function StartLinks() {
+  return (
+    <ul className="mt-6 divide-y divide-border border-y border-border">
+      {Object.entries(WORKFLOW_KIND).map(([type, kind]) => (
+        <li key={type}>
+          <Link
+            href={`/workflows/new?type=${type}`}
+            className="block px-3 py-4 hover:bg-card-hover"
+          >
+            <span className="text-[17px] font-semibold text-accent underline underline-offset-4">
+              {kind.name}
+            </span>
+            <span className="mt-1 block text-[15px] text-muted">
+              {kind.description} Upload: {kind.files}.
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

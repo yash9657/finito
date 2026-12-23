@@ -11,8 +11,8 @@ function byStepNumber(a: StepRow, b: StepRow) {
 }
 
 /**
- * Groups steps by track. Parallel tracks (A/B/…) render side-by-side as mini-columns,
- * joined by a connector into the `main` column below. Pure flexbox — no graph lib.
+ * Lists the steps in the order they run: files first (tracks A, B, C run side by side), then
+ * the main sequence that uses them.
  */
 export function WorkflowTrack({ steps }: { steps: StepRow[] }) {
   const mainSteps = steps.filter((s) => s.track === "main").sort(byStepNumber);
@@ -22,47 +22,15 @@ export function WorkflowTrack({ steps }: { steps: StepRow[] }) {
     steps: steps.filter((s) => s.track === track).sort(byStepNumber),
   })).filter((g) => g.steps.length > 0);
 
-  const hasParallel = parallelTracks.length > 0;
+  const ordered = [...parallelTracks.flatMap((g) => g.steps), ...mainSteps];
 
   return (
-    <div className="space-y-0">
-      {hasParallel && (
-        <>
-          <div className="grid gap-3">
-            {parallelTracks.map((g) => (
-              <div key={g.track} className="min-w-0 flex-1 space-y-2">
-                <div className="px-1 text-xs font-medium text-muted">
-                  Source {g.track}
-                </div>
-                {g.steps.map((step) => (
-                  <StepCard key={step.id} step={step} />
-                ))}
-              </div>
-            ))}
-          </div>
-
-          {/* Connector: parallel columns merge into the main column below. */}
-          <div
-            className="flex items-stretch justify-center"
-            aria-hidden
-          >
-            <div className="h-5 w-px bg-border" />
-          </div>
-        </>
-      )}
-
-      {mainSteps.length > 0 && (
-        <div className="space-y-2">
-          {hasParallel && (
-            <div className="px-1 text-xs font-medium text-muted">
-              Analysis
-            </div>
-          )}
-          {mainSteps.map((step) => (
-            <StepCard key={step.id} step={step} />
-          ))}
-        </div>
-      )}
-    </div>
+    <ol className="divide-y divide-border border-y border-border">
+      {ordered.map((step) => (
+        <li key={step.id}>
+          <StepCard step={step} />
+        </li>
+      ))}
+    </ol>
   );
 }

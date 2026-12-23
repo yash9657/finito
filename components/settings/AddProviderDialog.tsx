@@ -10,7 +10,6 @@
  */
 
 import * as React from "react";
-import { Loader2, Check, X } from "lucide-react";
 import { FIREWORKS_MODEL_OPTIONS } from "@/lib/llm/fireworks-config";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,7 +28,7 @@ import { cn } from "@/lib/utils";
 import type { OrgModelConfigPublic, ProviderIdValue } from "@/lib/types";
 
 const INPUT =
-  "min-h-11 w-full rounded-md border border-border bg-transparent px-3 py-2 text-base text-foreground sm:text-sm placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "field-control";
 
 type TestState =
   | { kind: "idle" }
@@ -201,14 +200,14 @@ export default function AddProviderDialog({
             {editing ? "Edit provider" : "Add provider"}
           </DialogTitle>
           <DialogDescription>
-            Your API key is encrypted when saved. Only its last four characters
-            are shown afterward.
+            Your API key is encrypted when saved. After that, only its last four
+            characters are shown.
           </DialogDescription>
         </DialogHeader>
 
         <fieldset
           disabled={saving || test.kind === "testing"}
-          className="flex min-w-0 flex-col gap-4 py-2"
+          className="mt-5 flex min-w-0 flex-col gap-4"
         >
           <Field label="Provider">
             <select
@@ -217,7 +216,7 @@ export default function AddProviderDialog({
               onChange={(e) =>
                 onProviderChange(e.target.value as ProviderIdValue)
               }
-              className="min-h-11 w-full rounded-md border border-border bg-transparent px-3 py-2 text-base text-foreground sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+              className="field-control"
             >
               {PROVIDER_ORDER.map((p) => (
                 <option key={p} value={p}>
@@ -234,7 +233,7 @@ export default function AddProviderDialog({
                 setDisplayName(e.target.value);
                 invalidate();
               }}
-              placeholder="Fireworks · finance workspace"
+              placeholder="Fireworks, finance team"
               className={INPUT}
             />
           </Field>
@@ -242,7 +241,7 @@ export default function AddProviderDialog({
           {(meta.needsKey || provider === "custom") && (
             <Field
               label={
-                editing ? "API key (leave blank to keep current)" : "API key"
+                editing ? "New API key" : "API key"
               }
             >
               <input
@@ -255,9 +254,9 @@ export default function AddProviderDialog({
                   invalidate();
                 }}
                 placeholder={
-                  editing ? "•••• (unchanged)" : "Your provider API key"
+                  editing ? "Leave blank to keep it" : "Your provider API key"
                 }
-                className={cn(INPUT, "font-mono")}
+                className={cn(INPUT, "figure")}
               />
             </Field>
           )}
@@ -271,11 +270,11 @@ export default function AddProviderDialog({
                   invalidate();
                 }}
                 placeholder="http://localhost:11434"
-                className={cn(INPUT, "font-mono")}
+                className={cn(INPUT, "figure")}
               />
-              <p className="mt-1 text-sm text-muted">
-                Must be reachable from the FinFlow server. The hosted product
-                cannot reach a customer&apos;s laptop.
+              <p className="mt-1 text-[15px] text-muted">
+                FinFlow&apos;s server has to be able to reach this address. It cannot
+                reach your own computer.
               </p>
             </Field>
           )}
@@ -288,8 +287,8 @@ export default function AddProviderDialog({
                 setDefaultModel(e.target.value);
                 invalidate();
               }}
-              placeholder="model id"
-              className={cn(INPUT, "font-mono")}
+              placeholder="Model ID"
+              className={cn(INPUT, "figure")}
             />
           </Field>
 
@@ -302,21 +301,20 @@ export default function AddProviderDialog({
                   </option>
                 ))}
               </datalist>
-              <p className="text-sm leading-5 text-muted">
-                Open-weight models hosted on Fireworks AI. Use a model ID from
-                your Fireworks account. Availability and tool support depend on
-                the selected model.
+              <p className="text-[15px] leading-5 text-muted">
+                Pick one from the list or paste a model ID from your Fireworks
+                account. It has to support tool use.
               </p>
             </>
           )}
-          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
             <input
               type="checkbox"
               checked={isDefault}
               onChange={(e) => setIsDefault(e.target.checked)}
               className="h-5 w-5 shrink-0 accent-[var(--accent)]"
             />
-            Set as organization default
+            Use it by default
           </label>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -325,38 +323,35 @@ export default function AddProviderDialog({
               onClick={runTest}
               disabled={test.kind === "testing" || !canSave || needsKeyForTest}
             >
-              {test.kind === "testing" ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : null}
-              Test connection
+              {test.kind === "testing" ? "Testing…" : "Test connection"}
             </Button>
             {test.kind === "ok" && (
               <span
                 role="status"
-                className="flex min-w-0 items-start gap-2 break-all text-sm text-accent"
+                className="flex min-w-0 items-start gap-2 break-all text-[15px] text-accent"
               >
-                <Check className="h-3.5 w-3.5" /> Connected
+                Connected
                 {test.modelUsed ? ` (${test.modelUsed})` : ""}
               </span>
             )}
             {test.kind === "fail" && (
               <span
                 role="alert"
-                className="flex min-w-0 items-start gap-2 break-words text-sm text-error"
+                className="flex min-w-0 items-start gap-2 break-words text-[15px] text-error"
               >
-                <X className="h-3.5 w-3.5" /> {test.error ?? "Failed"}
+                {test.error ?? "Failed"}
               </span>
             )}
           </div>
 
           {needsKeyForTest && (
-            <p className="text-sm leading-6 text-muted">
-              To test changed connection settings before saving, enter the API
-              key again. You can also save, then test the saved provider.
+            <p className="text-[15px] leading-6 text-muted">
+              To test a change before you save it, enter the API key again. You
+              can also save first and test afterward.
             </p>
           )}
           {error && (
-            <p role="alert" className="text-sm text-error">
+            <p role="alert" className="text-[15px] text-error">
               {error}
             </p>
           )}
@@ -364,7 +359,7 @@ export default function AddProviderDialog({
 
         <DialogFooter>
           <Button
-            variant="ghost"
+            variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={saving || test.kind === "testing"}
           >
@@ -376,8 +371,7 @@ export default function AddProviderDialog({
               onClick={save}
               disabled={!canSave || saving}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Save provider
+              {saving ? "Saving…" : "Save provider"}
             </Button>
           ) : (
             <Button
@@ -385,8 +379,7 @@ export default function AddProviderDialog({
               onClick={save}
               disabled={!canSave || saving || test.kind === "testing"}
             >
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              Save without verification
+              {saving ? "Saving…" : "Save without testing"}
             </Button>
           )}
         </DialogFooter>
@@ -405,7 +398,7 @@ function Field({
   const id = React.useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="text-[15px] font-semibold">
         {label}
       </label>
       {React.Children.map(children, (child) =>

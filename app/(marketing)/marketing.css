@@ -1,0 +1,407 @@
+/* Marketing pages. Shared: .pad, .button, header and footer. The rest belongs to the home page. */
+.marketing {
+  overflow-x: clip;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.marketing .pad {
+  padding-inline: max(5vw, 20px);
+}
+.marketing h1,
+.marketing h2 {
+  margin: 0;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+.marketing :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.marketing .button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 58px;
+  padding: 0 30px;
+  border-radius: 29px;
+  background: #fff;
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.marketing .button:hover {
+  background: var(--key-blue);
+}
+
+/* Header and footer */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 30px;
+  padding-block: 16px;
+  font-weight: 600;
+}
+.site-header .brand {
+  min-height: 44px;
+  margin-right: auto;
+}
+.site-nav {
+  display: flex;
+  gap: 30px;
+}
+.site-header a:not(.brand),
+.site-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.site-header a:hover:not(.brand),
+.site-footer nav a:hover {
+  text-decoration: underline;
+}
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  padding-block: 36px;
+  background: #00474b;
+  font-size: 16px;
+}
+.site-footer .brand {
+  min-height: 44px;
+}
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+@media (max-width: 760px) {
+  .site-nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 15px;
+  }
+}
+
+/* Home: the machine, and one paper tape that runs from its slot down the page */
+.marketing {
+  --teal-deep: #00474b;
+  --machine-highlight: #ff9a6b;
+  --key-side: #b63c0a;
+  --window: #1b0f0a;
+  --window-figures: #ffd9b8;
+  --paper-red: #c62405;
+  --stand: 560px;
+  --tape-inset: 35px;
+}
+.hero,
+.leg {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stand);
+  column-gap: 5vw;
+}
+.hero-copy {
+  padding-block: clamp(24px, 7svh, 84px) 48px;
+}
+.hero h1 {
+  font-size: clamp(44px, 5.7vw, 92px);
+}
+.hero-copy > p {
+  max-width: 29em;
+  margin: 26px 0 30px;
+  font-size: clamp(18px, 1.4vw, 21px);
+}
+.hero-copy > .hero-note {
+  max-width: 36em;
+  margin: 22px 0 0;
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.machine {
+  position: relative;
+  padding: 24px 32px 26px;
+  border-radius: 44px 44px 32px 32px;
+  background: var(--machine);
+  box-shadow:
+    inset 0 5px 0 var(--machine-highlight),
+    inset 0 -14px 0 var(--machine-deep),
+    0 26px 0 -8px var(--teal-deep);
+}
+.machine-window {
+  overflow: hidden;
+  padding: 14px 20px;
+  border-radius: 15px;
+  background: var(--window);
+  box-shadow: inset 0 5px 0 #000;
+  color: var(--window-figures);
+  font: 600 38px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.machine-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 13px 12px;
+  margin-top: 16px;
+}
+.machine-keys button {
+  height: 46px;
+  border: 0;
+  border-radius: 17px;
+  background: var(--key);
+  box-shadow: 0 6px 0 var(--key-side);
+  color: var(--machine-ink);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    transform 0.06s,
+    box-shadow 0.06s;
+}
+.machine-keys button:active,
+.machine-keys button[data-pressed] {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 var(--key-side);
+}
+.marketing .machine-keys button:focus-visible {
+  outline-color: var(--machine-ink);
+  outline-offset: 2px;
+}
+.machine-keys [data-kind="operation"] {
+  background: var(--on-accent);
+  color: #fff;
+}
+.machine-keys [data-key="="] {
+  grid-column: span 2;
+}
+.machine-keys [data-kind="run"] {
+  grid-column: 1 / -1;
+  background: var(--key-blue);
+  font-size: 19px;
+}
+.machine-slot {
+  height: 16px;
+  margin: 22px 0 0;
+  border-radius: 8px;
+  background: #5a1c03;
+}
+
+.paper {
+  position: relative;
+  margin-inline: var(--tape-inset);
+  padding: 0 24px 56px;
+  background: #fff;
+  box-shadow: 9px 0 0 var(--teal-deep);
+  color: var(--on-accent);
+  font: 500 17px/1.75 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.live-paper {
+  z-index: 1;
+  margin-top: -34px;
+  padding-top: 12px;
+}
+.live-window {
+  height: calc(11 * 1.75em + 4px);
+  overflow: hidden;
+}
+.tape-lines {
+  margin: 0;
+}
+.tape-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  white-space: nowrap;
+}
+.tape-line dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tape-line dd {
+  margin: 0;
+  text-align: right;
+}
+.tape-line[data-tone] {
+  font-weight: 700;
+}
+.tape-line[data-tone^="flag"] {
+  color: var(--paper-red);
+}
+.leg .tape-line[data-tone$="total"] {
+  margin-bottom: 0.9em;
+  border-top: 2px solid;
+}
+/* On the live tape the total comes out last, so it sits above the entries it adds up. */
+.live-window .tape-line[data-tone="total"] {
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+
+.leg-copy {
+  padding-bottom: 60px;
+}
+.leg h2,
+.files h2 {
+  font-size: clamp(36px, 3.9vw, 62px);
+}
+.leg-copy p,
+.files-copy p {
+  max-width: 31em;
+  margin: 20px 0 0;
+}
+.leg-copy a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.leg-copy a:hover {
+  text-decoration-thickness: 3px;
+}
+.fingerprints {
+  margin: 1em 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.fingerprints dd {
+  margin: 0 0 0.9em;
+  overflow-wrap: anywhere;
+}
+.signature {
+  margin: 56px 0 0;
+  border-top: 2px solid;
+}
+.paper-end {
+  margin-bottom: 96px;
+}
+/* The torn edge, cut the same way as the tape in the logo. */
+.paper-end::after {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 14px;
+  background: #fff;
+  mask: conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 50% 0 / 28px 14px repeat-x;
+  content: "";
+}
+
+.files {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px 6vw;
+  padding-block: clamp(64px, 7vw, 104px);
+  background: var(--key-blue);
+  color: var(--on-accent);
+}
+.files table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.files :is(th, td) {
+  padding: 15px 20px 15px 0;
+  border-bottom: 2px solid;
+  vertical-align: top;
+}
+.files th {
+  font-weight: 700;
+}
+.files :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.closing {
+  padding-block: clamp(64px, 8vw, 120px);
+  background: var(--machine);
+  color: var(--machine-ink);
+}
+.closing h2 {
+  font-size: clamp(46px, 7.6vw, 124px);
+}
+.closing p {
+  margin: 20px 0 30px;
+  font-size: 20px;
+}
+
+/* One column: each heading is printed on the tape, directly above its figures. */
+@media (max-width: 1080px) {
+  .hero,
+  .leg {
+    grid-template-columns: minmax(0, var(--stand));
+    justify-content: center;
+  }
+  .hero-copy {
+    padding-bottom: 36px;
+  }
+  .marketing {
+    --tape-inset: 20px;
+  }
+  .leg-copy {
+    margin-inline: var(--tape-inset);
+    padding: 0 24px 24px;
+    background: #fff;
+    box-shadow: 9px 0 0 var(--teal-deep);
+    color: var(--on-accent);
+  }
+  .files {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .marketing {
+    --tape-inset: 8px;
+  }
+  .machine {
+    padding: 20px 20px 24px;
+    border-radius: 34px 34px 26px 26px;
+  }
+  .machine-window {
+    font-size: 30px;
+  }
+  .machine-keys button {
+    height: 50px;
+  }
+  .paper {
+    padding-inline: 16px;
+    font-size: clamp(11.5px, 3.45vw, 15px);
+  }
+  .leg-copy {
+    padding-inline: 16px;
+  }
+  .fingerprints {
+    font-size: 12px;
+  }
+  /* The table reads as one entry per file. */
+  .files :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .files thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .files tr {
+    padding-block: 14px;
+    border-bottom: 2px solid;
+  }
+  .files :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+}

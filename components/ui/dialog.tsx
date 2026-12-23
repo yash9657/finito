@@ -119,7 +119,7 @@ export function DialogContent({
           setOpen(false);
       }}
       className={cn(
-        "fixed inset-0 m-auto max-h-[calc(100dvh_-_48px)] w-[calc(100%_-_32px)] max-w-lg overflow-y-auto rounded-lg bg-card p-6 text-foreground shadow-[var(--shadow-dialog)] backdrop:bg-black/70",
+        "fixed inset-0 m-auto max-h-[calc(100dvh_-_48px)] w-[calc(100%_-_32px)] max-w-lg overflow-y-auto rounded-lg bg-card p-6 text-foreground shadow-[var(--shadow-dialog)] backdrop:bg-accent-strong/60",
         className,
       )}
     >
@@ -127,7 +127,7 @@ export function DialogContent({
         type="button"
         onClick={() => setOpen(false)}
         aria-label="Close dialog"
-        className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-card-hover hover:text-foreground"
+        className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-md text-muted hover:bg-card-hover hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>
@@ -151,7 +151,7 @@ export function DialogFooter({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("mt-4 flex justify-end gap-2", className)} {...props} />
+    <div className={cn("mt-6 flex flex-wrap justify-end gap-2", className)} {...props} />
   );
 }
 
@@ -163,7 +163,7 @@ export function DialogTitle({
   return (
     <h2
       id={titleId}
-      className={cn("text-lg font-semibold leading-none", className)}
+      className={cn("section-title pr-6", className)}
       {...props}
     />
   );
@@ -177,7 +177,7 @@ export function DialogDescription({
   return (
     <p
       id={descriptionId}
-      className={cn("text-sm text-muted", className)}
+      className={cn("text-[15px] leading-6 text-muted", className)}
       {...props}
     />
   );

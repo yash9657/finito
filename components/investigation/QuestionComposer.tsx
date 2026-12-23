@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowUp, Loader2, Paperclip } from "lucide-react";
+import { Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { DataSourceMetadata } from "@/lib/data/types";
@@ -116,7 +116,7 @@ export function QuestionComposer({
   async function submit() {
     if (submitting || disabled || loadingFiles || fileError) return;
     if (question.trim().length < 8) {
-      setError("Add a little more detail—at least 8 characters.");
+      setError("Add a little more detail, at least 8 characters.");
       return;
     }
     setSubmitting(true);
@@ -158,11 +158,11 @@ export function QuestionComposer({
     >
       <label
         htmlFor={parentId ? "follow-up" : "new-question"}
-        className="mb-3 block text-sm font-medium"
+        className="mb-2 block text-[17px] font-semibold"
       >
         {parentId
-          ? "Continue the conversation"
-          : "What would you like to understand?"}
+          ? "Ask a follow-up"
+          : "Your question"}
       </label>
       <Textarea
         id={parentId ? "follow-up" : "new-question"}
@@ -173,8 +173,8 @@ export function QuestionComposer({
         disabled={disabled || submitting}
         placeholder={
           parentId
-            ? "Ask a follow-up, challenge an assumption, or take the analysis further…"
-            : "Compare these periods, explain an unexpected result, or investigate a question across your files…"
+            ? "For example: leave out the disputed invoices and total it again"
+            : "For example: which vendors have balances past due at June 30?"
         }
         onKeyDown={(e) => {
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -182,31 +182,32 @@ export function QuestionComposer({
             void submit();
           }
         }}
-        className="resize-y border-0 bg-transparent p-0 text-base leading-relaxed focus-visible:ring-0"
+        className="resize-y border-0 bg-transparent p-0 text-[17px] leading-7 sm:text-[17px] focus-visible:outline-none disabled:bg-transparent"
       />
-      <details className="mt-4 border-t border-border pt-3">
-        <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted">
-          <Paperclip size={16} />
+      <details className="mt-3 border-t border-border pt-2">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px]">
+          <Paperclip size={17} aria-hidden="true" />
           {loadingFiles
             ? "Loading files…"
-            : selected.length ? `${selected.length} ${selected.length === 1 ? "file" : "files"} selected` : "Choose files for this question"}
-          <span className="ml-auto text-xs">Change sources</span>
+            : selected.length ? `${selected.length} ${selected.length === 1 ? "file" : "files"} selected` : "No files chosen"}
+          <span className="ml-auto shrink-0 text-accent underline underline-offset-4">
+            Choose files
+          </span>
         </summary>
-        <p className="mb-3 text-xs leading-relaxed text-muted">
-          Select up to ten files to focus this question. The agent can search
-          workspace history for older questions and files when needed.
-          Follow-ups retain recent conversation context and your file selection.
+        <p className="mb-2 mt-1 max-w-[64ch] text-[14px] leading-6 text-muted">
+          Pick up to ten files for it to read. It can also search the workspace
+          for older questions and files. Follow-ups keep the same files.
         </p>
         {sources.length > 0 && (
           <div className="max-h-64 overflow-y-auto">
             {sources.map((source) => (
               <label
                 key={source.id}
-                className="flex min-h-11 cursor-pointer items-start gap-3 py-3 text-sm"
+                className="flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-[15px]"
               >
                 <input
                   type="checkbox"
-                  className="mt-1 size-4 shrink-0 accent-accent"
+                  className="mt-0.5 size-5 shrink-0 accent-accent"
                   checked={selected.includes(source.id)}
                   disabled={
                     disabled ||
@@ -223,7 +224,7 @@ export function QuestionComposer({
                 />
                 <span className="min-w-0 break-words">
                   {source.filename}
-                  <span className="ml-2 text-xs text-muted">
+                  <span className="ml-2 text-[13px] text-muted">
                     {source.tables.length}{" "}
                     {source.tables.length === 1 ? "table" : "tables"}
                   </span>
@@ -243,7 +244,7 @@ export function QuestionComposer({
         )}
         <Link
           href="/data"
-          className="inline-flex min-h-11 items-center text-sm text-accent"
+          className="text-link inline-flex min-h-11 items-center text-[15px]"
         >
           Upload or inspect files
         </Link>
@@ -251,24 +252,27 @@ export function QuestionComposer({
       {fileError && (
         <div
           role="alert"
-          className="mt-3 flex flex-wrap items-center gap-3 text-sm text-warning"
+          className="mt-3 flex flex-wrap items-center gap-3 text-[15px] text-error"
         >
           <p>{fileError}</p>
-          <Button variant="ghost" onClick={() => setLoadAttempt((n) => n + 1)}>
-            Reload sources
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setLoadAttempt((n) => n + 1)}>
+            Try again
           </Button>
         </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-error">
+        <p role="alert" className="mt-3 text-[15px] text-error">
           {error}
         </p>
       )}
       <div className="mt-4 flex flex-col-reverse justify-between gap-4 sm:flex-row sm:items-center">
-        <p className="max-w-lg text-xs leading-relaxed text-muted">
+        <p className="max-w-[52ch] text-[14px] leading-6 text-muted">
           {disabled
-            ? "You can follow up when the current analysis finishes."
-            : "The agent can inspect data and run calculations. It will show its sources and call out missing context. Up to 20 turns per question."}
+            ? "You can ask a follow-up when this one finishes."
+            : "It reads the files, runs calculations and lists its sources. It takes up to 20 steps."}
         </p>
         <Button
           type="submit"
@@ -282,15 +286,10 @@ export function QuestionComposer({
           }
           className="shrink-0"
         >
-          {submitting ? (
-            <Loader2 size={16} className="mr-2 animate-spin" />
-          ) : (
-            <ArrowUp size={16} className="mr-2" />
-          )}
           {submitting
             ? "Starting…"
             : parentId
-              ? "Send follow-up"
+              ? "Ask follow-up"
               : "Ask question"}
         </Button>
       </div>

@@ -11,7 +11,6 @@
  */
 
 import * as React from "react";
-import { Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatCents, formatDateTime } from "@/lib/format";
 import type { ApprovalPolicy } from "@/lib/types";
@@ -111,28 +110,27 @@ export default function ApprovalPolicyEditor({
         event.preventDefault();
         void save();
       }}
-      className="flex flex-col gap-6 border-y border-border py-6"
+      className="flex flex-col max-w-3xl gap-7"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">Block actions above (USD)</span>
+          <span className="text-[15px] font-semibold">Block anything above (USD)</span>
           <input
             value={hardDeny}
             onChange={(e) => setHardDeny(e.target.value)}
             disabled={!isAdmin || saving}
             inputMode="decimal"
             placeholder="No limit"
-            className="min-h-11 w-full rounded-md border border-border bg-background px-3 font-mono text-base text-foreground disabled:opacity-60 sm:text-sm"
+            className="field-control figure"
           />
-          <span className="text-sm leading-6 text-muted">
-            Actions above this amount are blocked, including actions reviewed by
-            an administrator.
+          <span className="text-[15px] leading-6 text-muted">
+            Even an administrator cannot approve more than this.
           </span>
         </label>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium">
-            Standing rules apply up to (USD)
+          <span className="text-[15px] font-semibold">
+            Standing rules stop at (USD)
           </span>
           <input
             value={autoMax}
@@ -140,17 +138,16 @@ export default function ApprovalPolicyEditor({
             disabled={!isAdmin || saving}
             inputMode="decimal"
             placeholder="No limit"
-            className="min-h-11 w-full rounded-md border border-border bg-background px-3 font-mono text-base text-foreground disabled:opacity-60 sm:text-sm"
+            className="field-control figure"
           />
-          <span className="text-sm leading-6 text-muted">
-            Above this amount, a person must review each action even when a
-            standing rule matches.
+          <span className="text-[15px] leading-6 text-muted">
+            Above this a person decides, even when a rule matches.
           </span>
         </label>
       </div>
 
       <div className="flex flex-col gap-2">
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium">
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold">
           <input
             type="checkbox"
             checked={requireKnown}
@@ -160,7 +157,7 @@ export default function ApprovalPolicyEditor({
           />
           Only allow approved counterparties
         </label>
-        <label htmlFor="approved-counterparties" className="text-sm text-muted">
+        <label htmlFor="approved-counterparties" className="text-[15px] text-muted">
           Approved names, one per line
         </label>
         <textarea
@@ -170,17 +167,16 @@ export default function ApprovalPolicyEditor({
           disabled={!isAdmin || saving}
           rows={4}
           placeholder={"One name per line\nAcme Supplies\nGlobex"}
-          className="w-full rounded-md border border-border bg-background px-3 py-3 text-base text-foreground disabled:opacity-60 sm:text-sm"
+          className="field-control"
         />
-        <span className="text-sm leading-6 text-muted">
-          When on, an action to a name that is not on this list is denied — not
-          queued for approval. Names match exactly, ignoring capitalization and
-          extra spaces.
+        <span className="text-[15px] leading-6 text-muted">
+          When this is on, a payment to anyone else is blocked and never reaches
+          a reviewer. Capital letters and extra spaces do not matter.
         </span>
       </div>
 
       <label className="flex min-h-11 cursor-pointer flex-col gap-1.5">
-        <span className="flex items-center gap-2 text-sm font-medium">
+        <span className="flex items-center gap-2 text-[15px] font-semibold">
           <input
             type="checkbox"
             checked={separateApprover}
@@ -190,13 +186,13 @@ export default function ApprovalPolicyEditor({
           />
           Require a separate approver
         </span>
-        <span className="text-sm leading-6 text-muted">
-          The person who launched a workflow cannot authorize its actions.
+        <span className="text-[15px] leading-6 text-muted">
+          Whoever started a workflow cannot approve its payments.
         </span>
       </label>
 
       {error && (
-        <p role="alert" className="text-sm text-error">
+        <p role="alert" className="text-[15px] text-error">
           {error}
         </p>
       )}
@@ -204,25 +200,20 @@ export default function ApprovalPolicyEditor({
       <div className="flex flex-wrap items-center gap-3">
         {isAdmin && (
           <Button type="submit" variant="accent" disabled={saving}>
-            {saving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
-            {saving ? "Saving…" : "Save organization limits"}
+            {saving ? "Saving…" : "Save limits"}
           </Button>
         )}
         {saved && (
-          <span role="status" className="text-sm text-accent">
-            Organization limits saved.
+          <span role="status" className="text-[15px] text-accent">
+            Limits saved.
           </span>
         )}
-        <span className="text-sm leading-6 text-muted">
+        <span className="text-[15px] leading-6 text-muted">
           {policy.hard_deny_above_cents !== null
-            ? `Current limit: ${formatCents(policy.hard_deny_above_cents)}`
-            : "No blocking amount limit is set"}
+            ? `Blocking above ${formatCents(policy.hard_deny_above_cents)}`
+            : "No blocking amount is set"}
           {policy.updated_at
-            ? ` · updated ${formatDateTime(policy.updated_at)}`
+            ? `, updated ${formatDateTime(policy.updated_at)}`
             : ""}
         </span>
       </div>

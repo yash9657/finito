@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Loader2, Check, X, KeyRound, Server } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PROVIDER_META } from "@/components/settings/providerMeta";
@@ -95,41 +94,41 @@ export default function ProviderConfigList({
   const active = configs.filter((c) => c.is_active);
   if (active.length === 0)
     return (
-      <p className="py-6 text-sm leading-6 text-muted">
-        No saved providers. Add a provider to choose the models available to
-        your organization.
+      <p className="max-w-[64ch] border-t-2 border-foreground px-3 py-5 text-[15px] leading-6 text-muted">
+        No model is connected, so workflows and questions cannot run. Add a
+        provider to connect one.
       </p>
     );
 
   return (
     <div>
       {error && (
-        <p role="alert" className="mb-4 text-sm text-error">
+        <p role="alert" className="mb-4 text-[15px] text-error">
           {error}
         </p>
       )}
-      <ul className="divide-y divide-border border-y border-border">
+      <ul className="divide-y divide-border border-t-2 border-foreground">
         {active.map((c) => {
           const st = status[c.id] ?? { kind: "untested" };
           return (
-            <li key={c.id} className="py-5">
+            <li key={c.id} className="px-3 py-5">
               <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="break-words font-medium">
+                    <h3 className="break-words text-[17px] font-semibold">
                       {c.display_name}
                     </h3>
                     {c.is_default && (
-                      <Badge variant="accent">Organization default</Badge>
+                      <Badge variant="accent">Default</Badge>
                     )}
                   </div>
-                  <p className="mt-1 text-sm text-muted">
+                  <p className="mt-1 text-[15px] text-muted">
                     {PROVIDER_META[c.provider]?.label ?? c.provider}
                   </p>
-                  <dl className="mt-4 space-y-2 text-sm">
+                  <dl className="mt-4 space-y-2 text-[15px]">
                     <div className="flex flex-col gap-1 sm:flex-row sm:gap-3">
                       <dt className="shrink-0 text-muted sm:w-20">Model</dt>
-                      <dd className="min-w-0 break-all font-mono">
+                      <dd className="min-w-0 figure break-all">
                         {c.default_model}
                       </dd>
                     </div>
@@ -139,21 +138,9 @@ export default function ProviderConfigList({
                       </dt>
                       <dd className="flex min-w-0 items-start gap-2 break-all text-muted">
                         {c.base_url ? (
-                          <>
-                            <Server
-                              aria-hidden="true"
-                              className="mt-0.5 h-4 w-4 shrink-0"
-                            />
-                            {c.base_url}
-                          </>
+                          c.base_url
                         ) : c.key_last4 ? (
-                          <>
-                            <KeyRound
-                              aria-hidden="true"
-                              className="mt-0.5 h-4 w-4 shrink-0"
-                            />
-                            API key ending in {c.key_last4}
-                          </>
+                          `API key ending in ${c.key_last4}`
                         ) : (
                           "No saved API key"
                         )}
@@ -169,16 +156,10 @@ export default function ProviderConfigList({
                       disabled={st.kind === "testing" || deactivating !== null}
                       aria-label={`Test ${c.display_name} connection`}
                     >
-                      {st.kind === "testing" && (
-                        <Loader2
-                          aria-hidden="true"
-                          className="h-4 w-4 animate-spin"
-                        />
-                      )}
                       {st.kind === "testing" ? "Testing…" : "Test connection"}
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       onClick={() => onEdit(c)}
                       disabled={deactivating !== null || st.kind === "testing"}
                       aria-label={`Edit ${c.display_name}`}
@@ -186,7 +167,7 @@ export default function ProviderConfigList({
                       Edit
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="outline"
                       onClick={() => deactivate(c)}
                       disabled={deactivating !== null || st.kind === "testing"}
                       aria-label={`Deactivate ${c.display_name}`}
@@ -210,26 +191,24 @@ export default function ProviderConfigList({
 function StatusChip({ status }: { status: TestStatus }) {
   if (status.kind === "ok")
     return (
-      <span className="inline-flex items-center gap-2 text-sm text-accent">
-        <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-        Connection verified this session
+      <span className="inline-flex items-center gap-2 text-[15px] text-accent">
+        Connected
       </span>
     );
   if (status.kind === "fail")
     return (
-      <span className="inline-flex items-start gap-2 break-words text-sm text-error">
-        <X aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <span className="inline-flex items-start gap-2 break-words text-[15px] text-error">
         {status.error ??
           "Connection failed. Check the provider settings and try again."}
       </span>
     );
   if (status.kind === "testing")
     return (
-      <span className="text-sm text-muted">Checking provider access…</span>
+      <span className="text-[15px] text-muted">Calling the provider…</span>
     );
   return (
-    <span className="text-sm text-muted">
-      Connection has not been tested this session.
+    <span className="text-[15px] text-muted">
+      Not tested since you opened this page.
     </span>
   );
 }

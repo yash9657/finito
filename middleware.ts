@@ -1,9 +1,25 @@
 import { NextResponse } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
-// Marketing and the Clerk sign-in/sign-up pages. API routes also have JSON auth guards.
-const isPublicRoute = createRouteMatcher(["/", "/login(.*)", "/sign-up(.*)"]);
+// Everything is private unless it is listed here. Entries without a wildcard match that one
+// path only, so a new public page or metadata file has to be added by name.
+const isPublicRoute = createRouteMatcher([
+  // Marketing pages
+  "/",
+  "/reconciliation",
+  "/invoice-matching",
+  "/variance-analysis",
+  // Files crawlers and link previews request without a session
+  "/robots.txt",
+  "/sitemap.xml",
+  "/manifest.webmanifest",
+  "/opengraph-image",
+  // Clerk sign-in and sign-up, including their nested steps
+  "/login(.*)",
+  "/sign-up(.*)",
+]);
 
+// API routes also have their own JSON auth guards, and signed-in pages check the session again.
 export default clerkMiddleware(async (auth, request) => {
   if (isPublicRoute(request)) return;
   const { userId } = await auth();

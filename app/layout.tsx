@@ -1,22 +1,30 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Familjen_Grotesk, Sometype_Mono } from "next/font/google";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const familjen = Familjen_Grotesk({
+  variable: "--font-familjen",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const sometype = Sometype_Mono({
+  variable: "--font-sometype",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: { default: "FinFlow — Source to sign-off", template: "%s · FinFlow" },
-  description:
-    "Reconcile accounts, review invoices, and explain variances with a clear record of sources, calculations, and approvals.",
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  // Defaults for pages without their own. Canonical is set per page, never here, because
+  // every page below would inherit it.
+  openGraph: { type: "website", locale: "en_US", siteName: SITE_NAME },
+  twitter: { card: "summary_large_image" },
 };
+
+export const viewport: Viewport = { themeColor: "#006b6e" };
 
 export default function RootLayout({
   children,
@@ -24,12 +32,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="en" className={`${familjen.variable} ${sometype.variable}`}>
+      <body className="antialiased">{children}</body>
     </html>
   );
 }

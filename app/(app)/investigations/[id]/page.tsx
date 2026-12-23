@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { InvestigationView } from "@/components/investigation/InvestigationView";
+
+export const metadata: Metadata = { title: "Question" };
 
 /**
  * `/investigations/[id]` — the transcript (Plan 5 §9).

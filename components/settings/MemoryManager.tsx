@@ -2,18 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  History,
-  Check,
-  FileText,
-  Loader2,
-  MessageSquare,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { InteractionEvent } from "@/lib/memory/events";
 import type { InteractionTarget } from "@/lib/memory/event-targets";
@@ -30,7 +18,7 @@ interface MemorySettings {
   viewer: { canReindex: boolean };
 }
 const INPUT =
-  "min-h-11 min-w-0 w-full rounded-md border border-border bg-background px-3 py-2 text-base text-foreground placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 sm:text-sm";
+  "field-control";
 const PREFERENCE_LIMIT = MEMORY_LIMITS.preferenceChars;
 const PREFERENCE_COUNT_LIMIT = MEMORY_LIMITS.preferences;
 const HISTORY_LIMIT = 20;
@@ -250,24 +238,23 @@ export default function MemoryManager() {
     <div className="min-w-0 space-y-12">
       <section aria-labelledby="personal-memory-title" className="min-w-0">
         <div className="mb-5">
-          <h2 id="personal-memory-title" className="text-lg font-medium">
-            Your personal memory
+          <h2 id="personal-memory-title" className="section-title">
+            Your preferences
           </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">
-            Saved preferences belong to your account in this workspace. A
-            preference saved from chat does not make the original conversation
-            private: workspace members can still access that conversation.
+          <p className="mt-2 max-w-3xl text-[15px] leading-6 text-muted">
+            Only you can see these. If you saved one from a question, other
+            members can still open that question.
           </p>
         </div>
         {loading && (
-          <p role="status" className="py-5 text-sm text-muted">
+          <p role="status" className="py-5 text-[15px] text-muted">
             Loading your saved preferences…
           </p>
         )}
         {loadError && (
           <div
             role="alert"
-            className="flex flex-wrap items-center gap-3 py-4 text-sm text-error"
+            className="flex flex-wrap items-center gap-3 py-4 text-[15px] text-error"
           >
             {loadError}
             <Button
@@ -281,18 +268,18 @@ export default function MemoryManager() {
         )}
         {settings && (
           <>
-            <div className="flex min-w-0 flex-col gap-4 border-y border-border py-5 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-4 rounded-lg bg-card-hover p-5 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 max-w-3xl">
-                <h3 id="memory-toggle-label" className="font-medium">
+                <h3 id="memory-toggle-label" className="font-semibold">
                   Use memory in new answers
                 </h3>
                 <p
                   id="memory-toggle-help"
-                  className="mt-2 text-sm leading-6 text-muted"
+                  className="mt-2 text-[15px] leading-6 text-muted"
                 >
-                  Recall saved preferences and relevant history across
-                  conversations. Turning this off retains your records. Files
-                  and context already selected in a conversation still apply.
+                  Uses your preferences and related earlier questions. Turning it
+                  off deletes nothing. Files you picked for a question still
+                  apply.
                 </p>
               </div>
               <Button
@@ -311,14 +298,6 @@ export default function MemoryManager() {
                 onClick={() => void changeEnabled()}
                 className="w-fit shrink-0"
               >
-                {busy === "toggle" ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />
-                ) : settings.enabled ? (
-                  <Check aria-hidden="true" className="h-4 w-4" />
-                ) : null}
                 {busy === "toggle"
                   ? "Saving…"
                   : settings.enabled
@@ -330,15 +309,15 @@ export default function MemoryManager() {
               <FormError message={actionError} />
             )}
             {notice && (
-              <p role="status" className="mt-4 text-sm leading-6 text-accent">
+              <p role="status" className="mt-4 text-[15px] leading-6 text-accent">
                 {notice}
               </p>
             )}
             <div className="my-5 flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-medium">
+              <h3 className="text-[17px] font-semibold">
                 Saved preferences{" "}
-                <span className="ml-1 text-sm font-normal text-muted">
-                  ({settings.preferences.length} / {PREFERENCE_COUNT_LIMIT})
+                <span className="ml-1 text-[15px] font-normal text-muted">
+                  {settings.preferences.length} of {PREFERENCE_COUNT_LIMIT}
                 </span>
               </h3>
               {!adding && (
@@ -357,15 +336,14 @@ export default function MemoryManager() {
                     setActionError("");
                   }}
                 >
-                  <Plus aria-hidden="true" className="h-4 w-4" />
                   Add preference
                 </Button>
               )}
             </div>
             {settings.preferences.length >= PREFERENCE_COUNT_LIMIT && (
-              <p className="mb-4 text-sm leading-6 text-muted">
-                You have reached the 100-preference limit. Edit or delete an
-                existing preference before adding another.
+              <p className="mb-4 text-[15px] leading-6 text-muted">
+                You have 100 preferences, which is the limit. Edit or delete one
+                to add another.
               </p>
             )}
             {adding && (
@@ -378,7 +356,7 @@ export default function MemoryManager() {
               >
                 <label
                   htmlFor="new-preference"
-                  className="mb-2 block text-sm font-medium"
+                  className="mb-2 block text-[15px] font-semibold"
                 >
                   What should FinFlow remember?
                 </label>
@@ -388,16 +366,15 @@ export default function MemoryManager() {
                   id="new-preference"
                   value={newContent}
                   onChange={(event) => setNewContent(event.target.value)}
-                  placeholder="For variance analysis, start with the largest absolute changes and keep the explanation concise."
+                  placeholder="For example: in variance analysis, start with the largest change"
                   maxLength={PREFERENCE_LIMIT}
                   rows={3}
                   disabled={busy !== null}
                   aria-describedby="new-preference-help"
                 />
-                <p id="new-preference-help" className="mt-2 text-sm text-muted">
-                  {newContent.length.toLocaleString()} /{" "}
-                  {PREFERENCE_LIMIT.toLocaleString()} characters. Saved only
-                  when you choose Save preference.
+                <p id="new-preference-help" className="mt-2 text-[15px] text-muted">
+                  {newContent.length.toLocaleString()} of{" "}
+                  {PREFERENCE_LIMIT.toLocaleString()} characters.
                 </p>
                 <FormError message={actionError} />
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -406,16 +383,10 @@ export default function MemoryManager() {
                     variant="accent"
                     disabled={busy !== null || !newContent.trim()}
                   >
-                    {busy === "add" && (
-                      <Loader2
-                        aria-hidden="true"
-                        className="h-4 w-4 animate-spin"
-                      />
-                    )}
                     {busy === "add" ? "Saving…" : "Save preference"}
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     disabled={busy !== null}
                     onClick={() => {
                       setAdding(false);
@@ -429,14 +400,13 @@ export default function MemoryManager() {
               </form>
             )}
             {settings.preferences.length === 0 ? (
-              <p className="py-5 text-sm leading-6 text-muted">
-                No saved preferences yet. Add a working preference here, or
-                choose to remember one when asking a question.
+              <p className="py-5 text-[15px] leading-6 text-muted">
+                No preferences yet.
               </p>
             ) : (
-              <ul className="divide-y divide-border border-y border-border">
+              <ul className="divide-y divide-border border-t-2 border-foreground">
                 {settings.preferences.map((preference) => (
-                  <li key={preference.id} className="min-w-0 py-5">
+                  <li key={preference.id} className="min-w-0 px-3 py-4">
                     {editingId === preference.id ? (
                       <form
                         onSubmit={(event) => {
@@ -446,7 +416,7 @@ export default function MemoryManager() {
                       >
                         <label
                           htmlFor={`edit-${preference.id}`}
-                          className="mb-2 block text-sm font-medium"
+                          className="mb-2 block text-[15px] font-semibold"
                         >
                           Edit preference
                         </label>
@@ -474,7 +444,7 @@ export default function MemoryManager() {
                               : "Save changes"}
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             disabled={busy !== null}
                             onClick={() => {
                               setEditingId(null);
@@ -488,12 +458,12 @@ export default function MemoryManager() {
                       </form>
                     ) : (
                       <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                        <p className="min-w-0 max-w-3xl whitespace-pre-wrap break-words text-base leading-7 sm:text-sm">
+                        <p className="min-w-0 max-w-3xl whitespace-pre-wrap break-words text-[16px] leading-6">
                           {preference.content}
                         </p>
                         <div className="flex shrink-0 flex-wrap gap-1">
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             disabled={
                               busy !== null || adding || editingId !== null
                             }
@@ -504,11 +474,10 @@ export default function MemoryManager() {
                               setActionError("");
                             }}
                           >
-                            <Pencil aria-hidden="true" className="h-4 w-4" />
                             Edit
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             disabled={
                               busy !== null || adding || editingId !== null
                             }
@@ -518,13 +487,12 @@ export default function MemoryManager() {
                               setActionError("");
                             }}
                           >
-                            <Trash2 aria-hidden="true" className="h-4 w-4" />
                             Delete
                           </Button>
                         </div>
                       </div>
                     )}
-                    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+                    <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
                       <span>Saved {dateLabel(preference.createdAt)}</span>
                       {preference.updatedAt !== preference.createdAt && (
                         <span>Updated {dateLabel(preference.updatedAt)}</span>
@@ -535,21 +503,17 @@ export default function MemoryManager() {
                           className="inline-flex min-h-11 max-w-full items-center gap-1.5 text-accent underline underline-offset-4"
                           title={preference.sourceQuestion ?? undefined}
                         >
-                          View original question
-                          <ArrowUpRight
-                            aria-hidden="true"
-                            className="h-4 w-4 shrink-0"
-                          />
-                        </Link>
+                          Open the question it came from
+                          </Link>
                       ) : (
-                        <span>Added in settings</span>
+                        <span>Added here</span>
                       )}
                     </div>
                     {deletingId === preference.id && (
                       <div className="mt-3 border-t border-border pt-4">
-                        <p className="text-sm leading-6">
-                          Delete this saved preference? Its original
-                          conversation and previous answers remain available.
+                        <p className="text-[15px] leading-6">
+                          Delete this preference? The question it came from and
+                          earlier answers stay.
                         </p>
                         <FormError message={actionError} />
                         <div className="mt-3 flex flex-wrap gap-2">
@@ -563,7 +527,7 @@ export default function MemoryManager() {
                               : "Delete preference"}
                           </Button>
                           <Button
-                            variant="ghost"
+                            variant="outline"
                             disabled={busy !== null}
                             onClick={() => {
                               setDeletingId(null);
@@ -583,9 +547,9 @@ export default function MemoryManager() {
         )}
       </section>
       <HistorySearch canReindex={settings?.viewer?.canReindex ?? false} />
-      <details className="border-t border-border pt-6">
-        <summary className="cursor-pointer py-3 text-lg font-medium">
-          Your recent activity
+      <details>
+        <summary className="cursor-pointer py-3 section-title">
+          Your activity
         </summary>
         <ActivityHistory />
       </details>
@@ -637,43 +601,41 @@ function ActivityHistory() {
   }
   return (
     <div className="py-4">
-      <p className="mb-5 max-w-3xl text-sm leading-6 text-muted">
-        A private record of saved actions and observed page visits. Financial
-        records and conversations keep their existing workspace permissions.
-        Page visits can be missing when your browser is offline or closed; typed
-        drafts and passwords are never recorded here.
+      <p className="mb-5 max-w-3xl text-[15px] leading-6 text-muted">
+        What you did and which pages you opened. Only you can see it. Visits can
+        be missing if your browser was offline. Drafts and passwords are never
+        recorded.
       </p>
       <FormError message={error} />
       {events.length > 0 && (
-        <ol className="divide-y divide-border border-y border-border">
+        <ol className="divide-y divide-border border-t-2 border-foreground">
           {events.map((event) => (
             <li
               key={event.id}
-              className="flex min-w-0 flex-col gap-2 py-4 sm:flex-row sm:justify-between"
+              className="flex min-w-0 flex-col gap-x-6 gap-y-1 px-3 py-3 sm:flex-row sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="break-words text-sm">{event.summary}</p>
+                <p className="break-words text-[15px]">{event.summary}</p>
                 {!event.redacted && targets[event.id] && (
-                  <Link href={targets[event.id].href} className="inline-flex min-h-11 max-w-full items-center gap-2 break-words text-sm text-accent underline underline-offset-4">
+                  <Link href={targets[event.id].href} className="inline-flex min-h-11 max-w-full items-center gap-2 break-words text-[15px] text-accent underline underline-offset-4">
                     {targets[event.id].label}
-                    <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
-                  </Link>
+                    </Link>
                 )}
                 {!event.redacted && !targets[event.id] && (event.sourceId || event.workflowId) && (
-                  <p className="mt-1 text-xs text-muted">Original record unavailable</p>
+                  <p className="mt-1 text-[14px] text-muted">The original record is gone</p>
                 )}
-                <p className="mt-1 text-xs text-muted">
+                <p className="mt-1 text-[14px] text-muted">
                   {event.actorKind === "system"
                     ? "System event"
                     : "Saved action"}
-                  {event.redacted ? " · Original removed" : ""}
+                  {event.redacted ? ", original removed" : ""}
                 </p>
               </div>
               <time
                 dateTime={event.occurredAt}
-                className="shrink-0 text-xs text-muted"
+                className="figure shrink-0 text-[14px] text-muted"
               >
-                {dateLabel(event.occurredAt)} ·{" "}
+                {dateLabel(event.occurredAt)}{" "}
                 {new Date(event.occurredAt).toISOString().slice(11, 19)} UTC
               </time>
             </li>
@@ -681,7 +643,7 @@ function ActivityHistory() {
         </ol>
       )}
       {loaded && events.length === 0 && (
-        <p className="py-5 text-sm text-muted">
+        <p className="py-5 text-[15px] text-muted">
           No activity has been recorded yet.
         </p>
       )}
@@ -792,7 +754,7 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
       ).length;
       const failed = body.results.filter((item) => item.status === "failed");
       setIndexNotice(
-        `${indexed} ${indexed === 1 ? "file is" : "files are"} now searchable.${body.remaining !== null && body.remaining > 0 ? ` ${body.remaining} still need indexing.` : ""}${failed.length > 0 ? ` ${failed.length} could not be indexed. ${failed[0].error ?? "Open the source file to inspect it directly."}` : ""}${body.warning ? ` ${body.warning}` : ""}`,
+        `${indexed} ${indexed === 1 ? "file is" : "files are"} now searchable.${body.remaining !== null && body.remaining > 0 ? ` ${body.remaining} still to read.` : ""}${failed.length > 0 ? ` ${failed.length} could not be read. ${failed[0].error ?? "Open the source file to inspect it directly."}` : ""}${body.warning ? ` ${body.warning}` : ""}`,
       );
       await search();
     } catch (err) {
@@ -811,19 +773,15 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
     <section
       id="workspace-history"
       aria-labelledby="workspace-history-title"
-      className="min-w-0 border-t border-border pt-9"
+      className="min-w-0"
     >
-      <h2 id="workspace-history-title" className="text-lg font-medium">
-        Workspace history
+      <h2 id="workspace-history-title" className="section-title">
+        Search earlier work
       </h2>
-      <p className="mt-2 mb-6 max-w-3xl text-sm leading-6 text-muted">
-        Find previous questions and uploaded files available to your
-        organization. These are workspace records, separate from your personal
-        preferences. Open a conversation to inspect its evidence and ask a
-        follow-up. Previous answers are historical context; source files may
-        have changed or been removed. Only relevant excerpts are retrieved for a
-        new answer; your full history stays in storage. My activity searches
-        your own recorded actions, without sharing them with teammates.
+      <p className="mt-2 mb-6 max-w-3xl text-[15px] leading-6 text-muted">
+        Finds questions and files from everyone in your organization. Files may
+        have changed since a question was answered. My activity covers only what
+        you did, and only you can see it.
       </p>
       <form
         onSubmit={(event) => {
@@ -832,8 +790,8 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
         }}
         className="space-y-4"
       >
-        <label htmlFor="history-query" className="block text-sm font-medium">
-          Search your history
+        <label htmlFor="history-query" className="block text-[15px] font-semibold">
+          What are you looking for?
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
@@ -842,7 +800,7 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             maxLength={MEMORY_LIMITS.queryChars}
-            placeholder="For example, September cash variance"
+            placeholder="For example: September cash variance"
             className={INPUT}
           />
           <Button
@@ -851,16 +809,11 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
             disabled={loading || indexing || !query.trim()}
             className="shrink-0"
           >
-            {loading ? (
-              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-            ) : (
-              <Search aria-hidden="true" className="h-4 w-4" />
-            )}
-            {loading ? "Searching…" : "Search history"}
+            {loading ? "Searching…" : "Search"}
           </Button>
         </div>
         <div className="grid min-w-0 gap-4 sm:grid-cols-3">
-          <label className="flex min-w-0 flex-col gap-2 text-sm">
+          <label className="flex min-w-0 flex-col gap-2 text-[15px]">
             Search in
             <select
               value={kind}
@@ -873,7 +826,7 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
               <option value="interaction">My activity</option>
             </select>
           </label>
-          <label className="flex min-w-0 flex-col gap-2 text-sm">
+          <label className="flex min-w-0 flex-col gap-2 text-[15px]">
             Added on or after
             <input
               type="date"
@@ -882,7 +835,7 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
               className={INPUT}
             />
           </label>
-          <label className="flex min-w-0 flex-col gap-2 text-sm">
+          <label className="flex min-w-0 flex-col gap-2 text-[15px]">
             Added on or before
             <input
               type="date"
@@ -893,19 +846,19 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
             />
           </label>
         </div>
-        <p className="text-sm text-muted">
-          Dates refer to when a record was added or an action occurred, in UTC.
+        <p className="text-[15px] text-muted">
+          Dates are in UTC.
         </p>
       </form>
       {loading && (
-        <p role="status" className="py-6 text-sm text-muted">
-          Searching workspace history…
+        <p role="status" className="py-6 text-[15px] text-muted">
+          Searching…
         </p>
       )}
       {error && (
         <div
           role="alert"
-          className="mt-5 flex flex-wrap items-center gap-3 text-sm text-error"
+          className="mt-5 flex flex-wrap items-center gap-3 text-[15px] text-error"
         >
           {error}
           <Button
@@ -918,18 +871,18 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
         </div>
       )}
       {!loading && !error && !result && (
-        <p className="mt-6 border-t border-border py-6 text-sm leading-6 text-muted">
-          Search to find a previous question or source. For the full lists, open{" "}
+        <p className="mt-5 text-[15px] leading-6 text-muted">
+          For the full lists, open{" "}
           <Link
             href="/investigations"
-            className="text-accent underline underline-offset-4"
+            className="text-link inline-flex min-h-11 items-center"
           >
             Ask your data
           </Link>{" "}
           or{" "}
           <Link
             href="/data"
-            className="text-accent underline underline-offset-4"
+            className="text-link inline-flex min-h-11 items-center"
           >
             Your data
           </Link>
@@ -937,15 +890,14 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
         </p>
       )}
       {indexing && (
-        <p role="status" className="mt-5 text-sm leading-6 text-muted">
-          Updating search for up to three files. Large sources can take a few
-          minutes.
+        <p role="status" className="mt-5 text-[15px] leading-6 text-muted">
+          Reading up to three files. Large ones can take a few minutes.
         </p>
       )}
       {indexNotice && (
         <p
           role="status"
-          className="mt-5 break-words text-sm leading-6 text-muted"
+          className="mt-5 break-words text-[15px] leading-6 text-muted"
         >
           {indexNotice}
         </p>
@@ -955,18 +907,17 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
           {result.coverage &&
             (result.coverage.pendingSources > 0 ||
               result.coverage.failedSources > 0) && (
-              <p className="mb-5 border-y border-border py-4 text-sm leading-6 text-warning">
+              <p className="mb-5 max-w-[68ch] text-[15px] leading-6 text-warning">
                 File content search covers{" "}
                 {result.coverage.indexedSources.toLocaleString()} of{" "}
-                {result.coverage.totalSources.toLocaleString()} sources.{" "}
+                {result.coverage.totalSources.toLocaleString()} files.{" "}
                 {result.coverage.pendingSources > 0
-                  ? `${result.coverage.pendingSources.toLocaleString()} awaiting indexing. `
+                  ? `${result.coverage.pendingSources.toLocaleString()} not read yet. `
                   : ""}
                 {result.coverage.failedSources > 0
-                  ? `${result.coverage.failedSources.toLocaleString()} could not be indexed. `
+                  ? `${result.coverage.failedSources.toLocaleString()} could not be read. `
                   : ""}
-                Filenames remain searchable. Open the original file to inspect
-                content that is not indexed.
+                You can still find those by file name.
               </p>
             )}
           {canReindex &&
@@ -979,31 +930,25 @@ function HistorySearch({ canReindex }: { canReindex: boolean }) {
                 onClick={() => void updateIndex()}
                 className="mb-5"
               >
-                {indexing && (
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />
-                )}
                 {indexing
-                  ? "Updating file search…"
-                  : "Update file search (up to 3 files)"}
+                  ? "Reading files…"
+                  : "Read up to 3 more files"}
               </Button>
             )}
-          <p role="status" className="mb-4 break-words text-sm text-muted">
+          <p role="status" className="mb-4 break-words text-[15px] text-muted">
             {result.results.length === 0
               ? `No matches for “${lastQuery}”. Try another term or widen the date range.`
               : `${result.results.length} ${result.results.length === 1 ? "match" : "matches"} for “${lastQuery}”`}
           </p>
           {result.results.length > 0 && (
-            <ul className="divide-y divide-border border-y border-border">
+            <ul className="divide-y divide-border border-t-2 border-foreground">
               {result.results.map((item) => (
                 <HistoryRecord key={`${item.kind}:${item.id}`} item={item} />
               ))}
             </ul>
           )}
           {result.hasMore && (
-            <p className="mt-4 text-sm leading-6 text-muted">
+            <p className="mt-4 text-[15px] leading-6 text-muted">
               Showing the {HISTORY_LIMIT} most relevant matches. Add a more
               specific term or date range to narrow the results.
             </p>
@@ -1027,16 +972,9 @@ function HistoryRecord({ item }: { item: MemorySearchHit }) {
     href = `/data?${params}`;
   }
   return (
-    <li className="min-w-0 py-5">
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        <span className="inline-flex items-center gap-2">
-          {item.kind === "interaction" ? (
-            <History aria-hidden="true" className="h-4 w-4" />
-          ) : question ? (
-            <MessageSquare aria-hidden="true" className="h-4 w-4" />
-          ) : (
-            <FileText aria-hidden="true" className="h-4 w-4" />
-          )}
+    <li className="min-w-0 px-3 py-4">
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
+        <span>
           {item.kind === "interaction"
             ? "Your activity"
             : question
@@ -1045,30 +983,29 @@ function HistoryRecord({ item }: { item: MemorySearchHit }) {
         </span>
         <span>Added {dateLabel(item.createdAt)}</span>
       </div>
-      <h3 className="break-words font-medium">{item.title}</h3>
+      <h3 className="break-words text-[17px] font-semibold">{item.title}</h3>
       {item.excerpt && (
-        <p className="mt-2 max-w-3xl whitespace-pre-wrap break-words text-base leading-7 sm:text-sm text-muted">
+        <p className="mt-2 max-w-3xl whitespace-pre-wrap break-words text-[16px] leading-6 text-muted">
           {item.excerpt}
         </p>
       )}
       {item.originalRow !== null && (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-[15px] text-muted">
           Source row {item.originalRow.toLocaleString()}
-          {item.tableId ? ` · Table ${item.tableId}` : ""}
+          {item.tableId ? `, table ${item.tableId}` : ""}
         </p>
       )}
       {href && (
         <Link
           href={href}
-          className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-accent underline underline-offset-4"
+          className="mt-2 text-link inline-flex min-h-11 items-center text-[15px]"
         >
           {question
-            ? "Open conversation & continue"
+            ? "Open the question"
             : item.sourceId
-              ? "Open source file"
-              : "Open source workflow"}
-          <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
-        </Link>
+              ? "Open the file"
+              : "Open the workflow"}
+          </Link>
       )}
     </li>
   );
@@ -1076,7 +1013,7 @@ function HistoryRecord({ item }: { item: MemorySearchHit }) {
 
 function FormError({ message }: { message: string }) {
   return message ? (
-    <p role="alert" className="mt-4 break-words text-sm leading-6 text-error">
+    <p role="alert" className="mt-4 break-words text-[15px] leading-6 text-error">
       {message}
     </p>
   ) : null;

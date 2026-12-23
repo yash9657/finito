@@ -8,7 +8,6 @@
  */
 
 import * as React from "react";
-import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ProviderConfigList from "@/components/settings/ProviderConfigList";
 import AddProviderDialog from "@/components/settings/AddProviderDialog";
@@ -65,39 +64,24 @@ export default function ModelsManager({
   }, [reload]);
 
   return (
-    <div className="flex flex-col gap-8">
-      <div className="border-y border-border py-6">
-        <h2 className="text-lg font-medium">
-          Choose the models behind your work.
-        </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">
-          Connect Fireworks AI to use open-weight models for matching,
-          commentary, and investigations. Test the connection, choose an
-          organization default, then select a different provider for individual
-          steps when needed.
-        </p>
-        <p className="mt-3 text-sm leading-6 text-muted">
-          Changing the default does not replace existing step assignments.
-          Validate a sample workflow before using a new model for a close.
-        </p>
-      </div>
+    <div className="flex flex-col gap-14">
       {loading && (
-        <p role="status" className="text-sm text-muted">
-          Loading model configuration…
+        <p role="status" className="text-[15px] text-muted">
+          Loading models…
         </p>
       )}
       {loadError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center gap-3 text-sm text-error"
+          className="flex flex-wrap items-center gap-3 text-[15px] text-error"
         >
           {loadError}
-          <Button onClick={() => void reload()}>Retry</Button>
+          <Button onClick={() => void reload()}>Try again</Button>
         </div>
       )}
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-medium">Providers</h2>
+          <h2 className="section-title">Providers</h2>
           {isAdmin && (
             <Button
               variant="accent"
@@ -106,7 +90,6 @@ export default function ModelsManager({
                 setDialogOpen(true);
               }}
             >
-              <Plus className="h-4 w-4" />
               Add provider
             </Button>
           )}
@@ -124,7 +107,12 @@ export default function ModelsManager({
       </section>
 
       <section>
-        <h2 className="mb-3 text-lg font-medium">Workflow models</h2>
+        <h2 className="section-title mb-2">Which model does what</h2>
+        <p className="mb-5 max-w-[68ch] text-[15px] leading-6 text-muted">
+          Each step uses the default unless you pick another model for it.
+          Changing the default leaves the ones you picked alone. Run a sample
+          before you use a new model for a close.
+        </p>
         <StepModelMatrix
           llmSteps={llmSteps}
           configs={configs}
@@ -135,10 +123,10 @@ export default function ModelsManager({
       </section>
 
       <section>
-        <h2 className="mb-2 text-lg font-medium">Model usage</h2>
-        <p className="mb-5 text-sm leading-6 text-muted">
-          Calls and tokens for the two most recent months. For billing amounts,
-          use your provider’s account statement.
+        <h2 className="mb-2 section-title">Model usage</h2>
+        <p className="mb-5 text-[15px] leading-6 text-muted">
+          The last two months with any use. For what it cost, see your
+          provider’s bill.
         </p>
         <UsagePanel />
       </section>

@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { QuestionComposer } from "@/components/investigation/QuestionComposer";
@@ -49,7 +49,8 @@ export function InvestigationList() {
       <header>
         <h1 className="page-title">Ask your data</h1>
         <p className="page-description">
-          A question can take more than one step. Follow the evidence together.
+          Ask about the files in this workspace. Each answer shows the rows and
+          calculations behind it.
         </p>
       </header>
       <div className="investigation-start">
@@ -57,40 +58,39 @@ export function InvestigationList() {
           <QuestionComposer initialQuestion={question} />
         </section>
         <aside className="min-w-0">
-          <h2 className="mb-3 text-base font-medium">A place to start</h2>
-          <div className="divide-y divide-border border-y border-border">
+          <h2 className="mb-1 text-[17px] font-semibold">Questions to try</h2>
+          <div className="divide-y divide-border">
             {EXAMPLES.map((example) => (
               <button
                 key={example}
-                className="flex w-full items-start gap-3 py-4 text-left text-sm leading-relaxed text-muted hover:text-foreground"
+                type="button"
+                className="block w-full py-3 text-left text-[15px] leading-6 text-accent hover:underline"
                 onClick={() => setQuestion(example)}
               >
                 {example}
-                <ArrowRight size={16} className="mt-1 shrink-0" />
               </button>
             ))}
           </div>
-          <p className="mt-5 text-sm leading-relaxed text-muted">
-            New export format? Add it in{" "}
-            <Link className="text-accent underline" href="/data">
-              Your data
+          <p className="mt-3 text-[15px] leading-6 text-muted">
+            File not here yet?{" "}
+            <Link className="text-link inline-flex min-h-11 items-center" href="/data">
+              Upload it to Your data
             </Link>
-            . The agent can inspect sheets and columns before choosing an
-            analysis.
           </p>
         </aside>
       </div>
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-medium">Recent conversations</h2>
+          <h2 className="section-title">Earlier questions</h2>
           <Link
             href="/settings/memory"
-            className="ml-auto mr-3 inline-flex min-h-11 items-center text-sm text-accent"
+            className="text-link ml-auto mr-3 inline-flex min-h-11 items-center text-[15px]"
           >
-            Memory &amp; history
+            Search history
           </Link>
           <Button
-            variant="ghost"
+            variant="outline"
+            size="icon"
             aria-label="Refresh conversations"
             onClick={() => void load()}
             disabled={loading}
@@ -99,35 +99,40 @@ export function InvestigationList() {
           </Button>
         </div>
         {loading && (
-          <p role="status" className="py-6 text-sm text-muted">
-            Loading conversations…
+          <p role="status" className="py-6 text-[15px] text-muted">
+            Loading your questions…
           </p>
         )}
         {error && (
-          <p role="alert" className="py-5 text-sm text-error">
+          <p role="alert" className="py-5 text-[15px] text-error">
             {error}
           </p>
         )}
         {!loading && !error && !items.length && (
-          <p className="border-t border-border py-8 text-sm text-muted">
-            Your first question starts a conversation here. You can return to
-            its sources, calculations, and follow-ups.
+          <p className="border-t-2 border-foreground px-3 py-6 text-[15px] leading-6 text-muted">
+            Nothing asked yet. Your questions are kept here with their sources
+            and calculations.
           </p>
         )}
-        <div className="divide-y divide-border border-y border-border">
+        {items.length > 0 && (
+        <div className="divide-y divide-border border-t-2 border-foreground">
           {items.map((item) => (
             <Link
               key={item.workflow_id}
               href={`/investigations/${item.workflow_id}`}
-              className="flex flex-col justify-between gap-3 px-1 py-5 transition-colors hover:bg-card sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-x-6 gap-y-2 px-3 py-4 hover:bg-card-hover sm:flex-row sm:items-center"
             >
               <div className="min-w-0">
-                <p className="break-words text-sm font-medium">
+                <p className="break-words text-[17px] font-semibold leading-6">
                   {item.question}
                 </p>
-                <p className="mt-2 text-xs text-muted">
-                  {new Date(item.created_at).toLocaleString()} ·{" "}
-                  {item.turns_used} analysis steps
+                <p className="mt-1 text-[14px] text-muted">
+                  {new Date(item.created_at).toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                  , {item.turns_used}{" "}
+                  {item.turns_used === 1 ? "step" : "steps"}
                 </p>
               </div>
               <Badge
@@ -143,19 +148,22 @@ export function InvestigationList() {
                 className="w-fit shrink-0"
               >
                 {item.status === "running"
-                  ? "Working"
+                  ? "Working on it"
                   : item.status === "answered"
                     ? "Answered"
                     : item.status === "failed"
-                      ? "Needs attention"
+                      ? "No answer"
                       : "Partial answer"}
               </Badge>
             </Link>
           ))}
         </div>
-        <p className="mt-3 text-xs text-muted">
-          Conversations represented in the latest 50 questions.
-        </p>
+        )}
+        {items.length > 0 && (
+          <p className="mt-3 px-3 text-[13px] text-muted">
+            From the latest 50 questions. Search history to find older ones.
+          </p>
+        )}
       </section>
     </div>
   );
